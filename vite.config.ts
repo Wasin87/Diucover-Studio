@@ -36,6 +36,12 @@ export default defineConfig(() => {
           categories: ['education', 'productivity', 'utilities'],
           icons: [
             {
+              src: '/favicon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any maskable',
+            },
+            {
               src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
