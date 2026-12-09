@@ -15,6 +15,13 @@ const isInIframe = (() => {
 export function PwaInstallPrompt() {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIosGuide, setShowIosGuide] = useState(false);
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('diu_pwa_dismissed') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
@@ -42,22 +49,40 @@ export function PwaInstallPrompt() {
     }
   };
 
-  if (isInstalled || !(isInstallable || isIOS)) {
+  const handleDismiss = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDismissed(true);
+    try {
+      localStorage.setItem('diu_pwa_dismissed', 'true');
+      window.dispatchEvent(new Event('pwa-dismissed'));
+    } catch {}
+  };
+
+  if (isInstalled || dismissed || !(isInstallable || isIOS)) {
     return null;
   }
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => void handleInstall()}
-        aria-label="Install DIU Cover app"
-        className="fixed z-[10000] right-4 bottom-24 md:bottom-6 group inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_32px_-10px_rgba(22,101,52,0.7)] bg-gradient-to-r from-[#166534] via-[#3f6212] to-[#65A30D] backdrop-blur-md ring-1 ring-white/20 transition-all hover:scale-105 active:scale-95 animate-[pop-in_.5s_cubic-bezier(.2,.8,.2,1)_both] cursor-pointer"
-      >
-        <Download size={18} className="drop-shadow" />
-        <span className="whitespace-nowrap">Install App</span>
-        <span className="absolute inset-0 rounded-full ring-2 ring-[#A3E635]/0 group-hover:ring-[#A3E635]/60 transition" />
-      </button>
+      <div className="fixed z-[10000] right-4 bottom-24 md:bottom-6 flex items-center gap-1.5 p-1.5 rounded-full shadow-[0_12px_32px_-10px_rgba(22,101,52,0.7)] bg-gradient-to-r from-[#166534] via-[#3f6212] to-[#65A30D] backdrop-blur-md ring-1 ring-white/20 animate-[pop-in_.5s_cubic-bezier(.2,.8,.2,1)_both]">
+        <button
+          type="button"
+          onClick={() => void handleInstall()}
+          aria-label="Install DIU Cover app"
+          className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-white transition hover:scale-[1.02] active:scale-95 cursor-pointer"
+        >
+          <Download size={16} className="drop-shadow" />
+          <span className="whitespace-nowrap">Install App</span>
+        </button>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss install prompt"
+          className="w-7 h-7 rounded-full bg-black/20 hover:bg-black/40 text-white flex items-center justify-center transition cursor-pointer mr-0.5"
+        >
+          <X size={14} />
+        </button>
+      </div>
 
       {showIosGuide && (
         <div

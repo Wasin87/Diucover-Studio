@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { coverStore, useCoverStore } from '../lib/coverStore';
@@ -9,6 +9,27 @@ export function Navbar() {
   const navigate = useNavigate();
   const { selected, generated } = useCoverStore();
   const { isInstallable, isInstalled, install } = usePWAInstall();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('diu_pwa_dismissed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const handleStorage = () => {
+      try {
+        setDismissed(localStorage.getItem('diu_pwa_dismissed') === 'true');
+      } catch {}
+    };
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('pwa-dismissed', handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('pwa-dismissed', handleStorage);
+    };
+  }, []);
 
   const scrollToSection = useCallback(
     (sectionId: string) => {
@@ -123,7 +144,7 @@ export function Navbar() {
 
         {/* Zone 3: Single Primary Action + Optional Compact Install */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {!isInstalled && isInstallable && (
+          {!isInstalled && isInstallable && !dismissed && (
             <button
               type="button"
               onClick={() => void install()}
