@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      window.addEventListener(
+        'error',
+        function (event) {
+          if (
+            event &&
+            typeof event.filename === 'string' &&
+            event.filename.indexOf('chrome-extension://') === 0
+          ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+      window.addEventListener(
+        'unhandledrejection',
+        function (event) {
+          var reason = event && event.reason;
+          var stack = reason && typeof reason.stack === 'string' ? reason.stack : '';
+          if (stack.indexOf('chrome-extension://') !== -1) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    </script>
+
+    <!-- Favicons & App Icons (DIU Logo) -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap"
+    />
+
+    <!-- Primary Title & Meta SEO -->
+    <title>DIU Cover &amp; Document Studio — Cover Page &amp; PDF Tools</title>
+    <meta
+      name="description"
+      content="Create official Daffodil International University cover pages with rich text, scan notes, and convert PDF or PPTX to Word and PDF online."
+    />
+    <meta
+      name="keywords"
+      content="DIU Cover Page, Daffodil International University Cover Generator, Lab Report Cover, Assignment Cover, Theory Presentation Assessment, PDF to Word, PPTX to Word, Document Scanner"
+    />
+    <meta name="author" content="DIU Cover & Document Studio" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- OpenGraph Social Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DIU Cover & Document Studio" />
+    <meta property="og:title" content="DIU Cover & Document Studio — Cover Page & PDF Tools" />
+    <meta
+      property="og:description"
+      content="Create official Daffodil International University cover pages with rich text, scan notes, and convert PDF or PPTX to Word and PDF online."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DIU Cover & Document Studio — Cover Page & PDF Tools" />
+    <meta
+      name="twitter:description"
+      content="Create official Daffodil International University cover pages with rich text, scan notes, and convert PDF or PPTX to Word and PDF online."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <!-- PWA & Mobile Viewport Capabilities -->
+    <meta name="theme-color" content="#166534" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="DIU Cover" />
+
+    <!-- Schema.org Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "DIU Cover & Document Studio",
+        "alternateName": "DIU Cover",
+        "description": "Create official Daffodil International University cover pages with rich text, scan notes, and convert PDF or PPTX to Word and PDF online."
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "DIU Cover & Document Studio",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "description": "Generate official DIU Lab Report, Assignment, Lab Final, and Theory Presentation cover pages, edit formatted text, scan documents, and convert PDF or PPTX to Word and PDF.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

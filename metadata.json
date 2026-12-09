@@ -1,0 +1,6 @@
+{
+  "name": "DIU Cover",
+  "description": "Generate beautiful Daffodil International University cover pages for Lab Reports, Assignments, and Lab Finals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
