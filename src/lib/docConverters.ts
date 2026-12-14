@@ -15,6 +15,7 @@ import {
   TableRow,
   TextRun,
   TextWrappingType,
+  VerticalAlignTable,
   VerticalPositionRelativeFrom,
   WidthType,
 } from 'docx';
@@ -41,6 +42,7 @@ function stripExtension(filename: string): string {
 export interface ConvertedPreviewPage {
   pageNumber: number;
   previewDataUrl: string;
+  wordPreviewDataUrl?: string;
   widthPx: number;
   heightPx: number;
   editableCount?: number;
@@ -137,6 +139,7 @@ export async function convertPptxToPdf(
     unit: 'mm',
     format: [wMm, hMm],
     orientation: wMm >= hMm ? 'landscape' : 'portrait',
+    compress: true,
   });
 
   for (let i = 0; i < pages.length; i++) {
@@ -160,30 +163,33 @@ export async function convertPptxToPdf(
 }
 
 function buildWordParagraphsFromPptx(paragraphs: PptxEditableParagraph[]): Paragraph[] {
-  return paragraphs.map((p) => ({
-    para: new Paragraph({
-      alignment:
-        p.align === 'center'
-          ? AlignmentType.CENTER
-          : p.align === 'right'
-            ? AlignmentType.RIGHT
-            : AlignmentType.LEFT,
-      bullet: p.hasBullet ? { level: 0 } : undefined,
-      spacing: { before: 0, after: 40, line: 260 },
-      children: p.runs.map((r) =>
-        r.text === '\n'
-          ? new TextRun({ text: '', break: 1 })
-          : new TextRun({
-              text: r.text,
-              bold: r.bold,
-              italics: r.italic,
-              size: Math.max(14, Math.round(r.fontSizePt * 2)),
-              color: r.colorHex,
-              font: r.fontFamily,
-            }),
-      ),
-    }),
-  })).map((x) => x.para);
+  return paragraphs.map(
+    (p) =>
+      new Paragraph({
+        alignment:
+          p.align === 'center'
+            ? AlignmentType.CENTER
+            : p.align === 'right'
+              ? AlignmentType.RIGHT
+              : p.align === 'justify'
+                ? AlignmentType.JUSTIFIED
+                : AlignmentType.LEFT,
+        bullet: p.hasBullet ? { level: 0 } : undefined,
+        spacing: { before: 0, after: 40, line: 260 },
+        children: p.runs.map((r) =>
+          r.text === '\n'
+            ? new TextRun({ text: '', break: 1 })
+            : new TextRun({
+                text: r.text,
+                bold: r.bold,
+                italics: r.italic,
+                size: Math.max(14, Math.round(r.fontSizePt * 2)),
+                color: r.colorHex,
+                font: r.fontFamily,
+              }),
+        ),
+      }),
+  );
 }
 
 export async function convertPptxToDocx(
@@ -298,9 +304,16 @@ export async function convertPptxToDocx(
               value: Math.max(240, Math.round(row.heightEmu / 635)),
               rule: HeightRule.ATLEAST,
             },
-            children: row.cells.map((cell, cIdx) =>
-              new TableCell({
-                width: { size: colWidthsDxa[cIdx] ?? 1200, type: WidthType.DXA },
+            children: row.cells.map((cell) => {
+              const spanW = colWidthsDxa
+                .slice(cell.colIdx, cell.colIdx + cell.colSpan)
+                .reduce((a, b) => a + b, 0);
+              return new TableCell({
+                width: { size: spanW || colWidthsDxa[cell.colIdx] || 1200, type: WidthType.DXA },
+                columnSpan: cell.colSpan > 1 ? cell.colSpan : undefined,
+                rowSpan: cell.rowSpan > 1 ? cell.rowSpan : undefined,
+                verticalAlign: VerticalAlignTable.CENTER,
+                margins: { top: 45, bottom: 45, left: 85, right: 85 },
                 borders: tblBorders,
                 shading: cell.fillHex
                   ? { type: ShadingType.CLEAR, fill: cell.fillHex, color: 'auto' }
@@ -309,8 +322,8 @@ export async function convertPptxToDocx(
                   cell.paragraphs.length > 0
                     ? buildWordParagraphsFromPptx(cell.paragraphs)
                     : [new Paragraph({ children: [] })],
-              }),
-            ),
+              });
+            }),
           }),
         ),
       });

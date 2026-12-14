@@ -7,11 +7,10 @@ import {
   FileText,
   FileType2,
   Presentation,
-  RotateCcw,
   UploadCloud,
   X,
 } from 'lucide-react';
-import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
+import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   type ConvertedDocumentResult,
@@ -52,7 +51,7 @@ const CONVERTER_TOOLS: ConverterDef[] = [
     id: 'pdf-to-pptx',
     title: 'PDF to PPTX',
     shortTitle: 'PDF to PPTX',
-    subtitle: 'Convert PDF pages into editable PowerPoint slides',
+    subtitle: 'Convert PDF pages into PowerPoint slides',
     accept: '.pdf,application/pdf',
     acceptHint: 'Select a .pdf file',
     formatLabel: 'PDF → PPTX',
@@ -93,6 +92,7 @@ function formatBytes(bytes: number): string {
 
 export function DocumentToolsSection() {
   const [activeToolId, setActiveToolId] = useState<ConverterToolId>('pdf-to-word');
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [converting, setConverting] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -101,8 +101,11 @@ export function DocumentToolsSection() {
   const [convertedResult, setConvertedResult] =
     useState<ConvertedDocumentResult | null>(null);
   const [activePreviewPage, setActivePreviewPage] = useState(0);
-  const [previewViewMode, setPreviewViewMode] = useState<'visual' | 'text'>('visual');
+  const [previewViewMode, setPreviewViewMode] = useState<'word' | 'visual' | 'text'>(
+    'word',
+  );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const activeTool =
     CONVERTER_TOOLS.find((t) => t.id === activeToolId) || CONVERTER_TOOLS[0];
@@ -110,15 +113,39 @@ export function DocumentToolsSection() {
   const resetConversionState = () => {
     setConvertedResult(null);
     setActivePreviewPage(0);
-    setPreviewViewMode('visual');
+    setPreviewViewMode('word');
     setProgressText('');
+    pageRefs.current = [];
   };
 
-  const handleSelectTool = (toolId: ConverterToolId) => {
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !converting) {
+        setIsModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isModalOpen, converting]);
+
+  const handleOpenToolModal = (toolId: ConverterToolId) => {
     if (converting) return;
     setActiveToolId(toolId);
     setSelectedFile(null);
     resetConversionState();
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    if (converting) return;
+    setIsModalOpen(false);
   };
 
   const validateAndSetFile = (file: File | undefined) => {
@@ -157,7 +184,6 @@ export function DocumentToolsSection() {
     setConverting(true);
     setConvertedResult(null);
     setActivePreviewPage(0);
-    setPreviewViewMode('visual');
     setProgressText('Starting conversion...');
     const toastId = toast.loading(`Converting ${selectedFile.name}...`);
 
@@ -174,7 +200,7 @@ export function DocumentToolsSection() {
       }
       setConvertedResult(result);
       setActivePreviewPage(0);
-      setPreviewViewMode('visual');
+      setPreviewViewMode(result.pages[0]?.wordPreviewDataUrl ? 'word' : 'visual');
       setProgressText(
         `Preview ready (${result.pages.length} ${result.pages.length === 1 ? 'page' : 'pages'})`,
       );
@@ -208,12 +234,24 @@ export function DocumentToolsSection() {
     }
   };
 
+  const jumpToPage = (idx: number) => {
+    const total = convertedResult?.pages.length ?? 0;
+    if (!total) return;
+    const clamped = Math.min(Math.max(0, idx), total - 1);
+    setActivePreviewPage(clamped);
+    pageRefs.current[clamped]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const totalPreviewPages = convertedResult?.pages.length ?? 0;
   const safePageIdx = Math.min(
     Math.max(0, activePreviewPage),
     Math.max(0, totalPreviewPages - 1),
   );
-  const currentPreviewPage = convertedResult?.pages[safePageIdx] ?? null;
+  const firstPage = convertedResult?.pages[0] ?? null;
+  const hasWordPreview = Boolean(firstPage?.wordPreviewDataUrl);
+  const hasExtractedText = Boolean(
+    convertedResult?.pages.some((p) => Boolean(p.extractedTextPreview)),
+  );
 
   return (
     <section
@@ -224,64 +262,64 @@ export function DocumentToolsSection() {
       <div className="max-w-5xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2.5 sm:mb-4">
           <div>
-            <p className="text-[10px] sm:text-[11px] tracking-[0.2em] text-[#65A30D] font-bold uppercase">
+            <p className="text-[10px] sm:text-[11px] tracking-[0.2em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
               Document Tools
             </p>
             <h2
               id="featured-converters-heading"
-              className="font-display text-base sm:text-2xl text-[#166534] leading-snug"
+              className="font-display text-base sm:text-2xl text-[#166534] dark:text-[#A3E635] leading-snug"
             >
               Document Converter Tools
             </h2>
           </div>
-          <p className="text-[11px] sm:text-xs text-slate-600">
-            Preview converted pages before downloading.
+          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/80">
+            Click any card to open the converter and preview pages before downloading.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
           {CONVERTER_TOOLS.map((tool) => {
             const Icon = tool.icon;
-            const isActive = activeToolId === tool.id;
+            const isActive = isModalOpen && activeToolId === tool.id;
             return (
               <button
                 key={tool.id}
                 type="button"
-                onClick={() => handleSelectTool(tool.id)}
-                className={`card-deep rounded-xl p-2 sm:p-4 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
+                onClick={() => handleOpenToolModal(tool.id)}
+                className={`card-deep rounded-xl p-3.5 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
                   isActive ? 'is-active lime-glow' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-1.5">
                   <span
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
                       isActive
                         ? 'bg-black/15 text-black'
-                        : 'bg-white/80 text-[#166534] border border-[#A3E635]/60'
+                        : 'bg-white/80 dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border border-[#A3E635]/60 dark:border-[#84CC16]/50'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <Icon className="w-4 h-4" />
                   </span>
                   <span
                     className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap ${
-                      isActive ? 'text-black/80' : 'text-[#3f6212]'
+                      isActive ? 'text-black/80' : 'text-[#3f6212] dark:text-[#84CC16]'
                     }`}
                   >
                     {tool.formatLabel}
                   </span>
                 </div>
 
-                <div className="mt-2">
+                <div className="mt-2.5">
                   <h3
-                    className={`font-display text-[11px] sm:text-base font-bold leading-tight truncate ${
-                      isActive ? 'text-black' : 'text-[#166534]'
+                    className={`font-display text-xs sm:text-base font-bold leading-tight truncate ${
+                      isActive ? 'text-black' : 'text-[#166534] dark:text-[#A3E635]'
                     }`}
                   >
                     {tool.shortTitle}
                   </h3>
                   <p
-                    className={`hidden sm:block text-xs mt-1 line-clamp-1 ${
-                      isActive ? 'text-black/80' : 'text-[#3f6212]/90'
+                    className={`hidden sm:block text-xs mt-1 line-clamp-2 ${
+                      isActive ? 'text-black/80' : 'text-[#3f6212]/90 dark:text-white/80'
                     }`}
                   >
                     {tool.subtitle}
@@ -289,316 +327,393 @@ export function DocumentToolsSection() {
                 </div>
 
                 <div
-                  className={`mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t flex items-center justify-between text-[10px] sm:text-[11px] font-semibold ${
+                  className={`mt-2.5 pt-2 border-t flex items-center justify-between text-[11px] font-semibold ${
                     isActive
                       ? 'border-black/15 text-black'
-                      : 'border-[#65A30D]/20 text-[#166534]'
+                      : 'border-[#65A30D]/20 dark:border-[#84CC16]/25 text-[#166534] dark:text-white'
                   }`}
                 >
-                  <span className="truncate">{tool.outputExt}</span>
-                  <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Open {tool.outputExt}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </div>
               </button>
             );
           })}
         </div>
+      </div>
 
-        <div className="mt-3 sm:mt-4 glass rounded-2xl p-3.5 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#A3E635]/35">
-            <div className="min-w-0">
-              <h3 className="font-display text-base sm:text-lg font-bold text-[#166534] truncate">
-                {activeTool.title} Converter
-              </h3>
-              <p className="text-xs text-slate-600">{activeTool.subtitle}</p>
-            </div>
-            <span className="text-xs font-semibold text-[#166534] whitespace-nowrap">
-              {activeTool.formatLabel}
-            </span>
-          </div>
-
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragActive(true);
-            }}
-            onDragLeave={() => setDragActive(false)}
-            onDrop={handleDrop}
-            className={`mt-3 rounded-xl border border-dashed p-3.5 sm:p-5 text-center transition ${
-              dragActive
-                ? 'border-[#166534] bg-[#ECFCCB]'
-                : 'border-[#84CC16]/70 bg-[#F7FEE7]/65'
-            }`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={activeTool.accept}
-              className="hidden"
-              onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                validateAndSetFile(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-
-            {!selectedFile ? (
-              <button
-                type="button"
-                disabled={converting}
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full flex flex-col sm:flex-row items-center justify-center gap-3 cursor-pointer py-1"
-              >
-                <span className="w-10 h-10 rounded-xl bg-white border border-[#A3E635] flex items-center justify-center text-[#166534] shrink-0">
-                  <UploadCloud className="w-5 h-5" />
-                </span>
-                <div className="text-center sm:text-left">
-                  <p className="font-semibold text-sm text-[#166534]">
-                    Click or drop your file to convert
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    {activeTool.acceptHint} · Preview &amp; download as{' '}
-                    <strong className="text-[#166534]">{activeTool.outputExt}</strong>
-                  </p>
-                </div>
-              </button>
-            ) : (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 text-left min-w-0">
-                  <div className="w-9 h-9 rounded-lg bg-white border border-[#A3E635] flex items-center justify-center text-[#166534] shrink-0">
-                    <activeTool.icon className="w-4 h-4" />
-                  </div>
+      {/* Converter Modal with Static Fixed Action & Download Bar */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-black/75 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="converter-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleCloseModal();
+          }}
+        >
+          <div className="w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-black border-2 border-[#84CC16]/80 shadow-2xl pop-in">
+            {/* Fixed Modal Header (Non-scrolling) */}
+            <div className="shrink-0 bg-white dark:bg-black px-4 sm:px-6 pt-3.5 pb-2.5 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-[#ECFCCB] dark:bg-neutral-900 border border-[#A3E635] dark:border-[#84CC16]/60 flex items-center justify-center text-[#166534] dark:text-[#A3E635] shrink-0">
+                    <activeTool.icon className="w-4.5 h-4.5" />
+                  </span>
                   <div className="min-w-0">
-                    <p className="font-semibold text-xs sm:text-sm text-[#166534] truncate max-w-[220px] sm:max-w-md">
-                      {selectedFile.name}
-                    </p>
-                    <p className="text-[11px] sm:text-xs text-slate-600 tabular-nums truncate">
-                      {formatBytes(selectedFile.size)}
-                      {progressText ? ` · ${progressText}` : ''}
+                    <h3
+                      id="converter-modal-title"
+                      className="font-display text-base sm:text-lg font-bold text-[#166534] dark:text-[#A3E635] truncate"
+                    >
+                      {activeTool.title} Converter
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/75 truncate">
+                      {activeTool.subtitle}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="hidden sm:inline-block text-xs font-bold px-2.5 py-1 rounded-lg bg-[#ECFCCB] dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border border-[#A3E635]/70 dark:border-[#84CC16]/50 whitespace-nowrap">
+                    {activeTool.formatLabel}
+                  </span>
                   <button
                     type="button"
                     disabled={converting}
-                    onClick={() => {
-                      setSelectedFile(null);
-                      resetConversionState();
-                    }}
-                    aria-label="Remove selected file"
-                    className="w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 flex items-center justify-center transition disabled:opacity-50 cursor-pointer"
+                    onClick={handleCloseModal}
+                    aria-label="Close converter modal"
+                    className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-white hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 flex items-center justify-center transition disabled:opacity-40 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
+                </div>
+              </div>
 
-                  {!convertedResult ? (
+              {/* Quick Tool Switcher */}
+              <div className="flex flex-wrap items-center gap-1.5 mt-3">
+                {CONVERTER_TOOLS.map((tool) => {
+                  const selected = tool.id === activeToolId;
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      disabled={converting}
+                      onClick={() => handleOpenToolModal(tool.id)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 ${
+                        selected
+                          ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black shadow-xs'
+                          : 'bg-[#F7FEE7] dark:bg-neutral-900 text-[#166534] dark:text-white border border-[#A3E635]/60 dark:border-[#84CC16]/40 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
+                      }`}
+                    >
+                      {tool.shortTitle}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Static Fixed Action & Download Bar (Always visible when scrolling preview pages) */}
+            <div className="shrink-0 bg-[#F7FEE7]/95 dark:bg-neutral-950 border-b-2 border-[#84CC16]/70 px-4 sm:px-6 py-2.5 shadow-[0_8px_20px_-8px_rgba(22,101,52,0.18)] dark:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.85)]">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0 flex-1">
+                  {convertedResult ? (
+                    <>
+                      <p className="text-xs sm:text-sm font-bold text-[#166534] dark:text-[#A3E635] truncate">
+                        {convertedResult.filename}
+                      </p>
+                      <p className="text-[11px] text-slate-600 dark:text-white/75 tabular-nums truncate">
+                        {totalPreviewPages} {totalPreviewPages === 1 ? 'page' : 'pages'} ·{' '}
+                        {formatBytes(convertedResult.fileSizeBytes)}
+                        {firstPage?.ocrApplied ? ' · OCR scanned' : ''}
+                      </p>
+                    </>
+                  ) : selectedFile ? (
+                    <>
+                      <p className="text-xs sm:text-sm font-bold text-[#166534] dark:text-white truncate">
+                        {selectedFile.name}
+                      </p>
+                      <p className="text-[11px] text-slate-600 dark:text-white/75 tabular-nums truncate">
+                        {formatBytes(selectedFile.size)}
+                        {progressText ? ` · ${progressText}` : ' · Ready to convert'}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs sm:text-sm font-semibold text-[#166534] dark:text-white truncate">
+                        No file selected
+                      </p>
+                      <p className="text-[11px] text-slate-600 dark:text-white/75 truncate">
+                        {activeTool.acceptHint} below to convert &amp; download {activeTool.outputExt}
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                {/* Static Pinned Action Buttons */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {selectedFile && (
                     <button
                       type="button"
                       disabled={converting}
                       onClick={() => void handleConvert()}
-                      className="btn-lime px-3.5 sm:px-4 h-9 rounded-lg font-semibold text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-60 cursor-pointer"
+                      className="px-3.5 h-9 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer border border-[#166534]/30 dark:border-[#84CC16]/60 bg-white dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 transition disabled:opacity-50"
                     >
                       {converting ? (
-                        <span className="inline-block w-4 h-4 rounded-full border-2 border-[#166534] border-t-transparent animate-spin" />
+                        <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#166534] dark:border-[#A3E635] border-t-transparent animate-spin" />
                       ) : (
-                        <Eye className="w-4 h-4" />
+                        <Eye className="w-3.5 h-3.5" />
                       )}
                       <span>
-                        {converting ? 'Converting...' : 'Convert & Preview'}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={downloading}
-                      onClick={() => void handleDownloadConverted()}
-                      className="btn-lime px-3.5 sm:px-4 h-9 rounded-lg font-semibold text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-60 cursor-pointer"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>
-                        {downloading
-                          ? 'Downloading...'
-                          : `Download ${convertedResult.outputExt}`}
+                        {converting
+                          ? 'Converting...'
+                          : convertedResult
+                            ? 'Re-convert'
+                            : 'Convert & Preview'}
                       </span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    disabled={!convertedResult || downloading || converting}
+                    onClick={() => void handleDownloadConverted()}
+                    title={
+                      convertedResult
+                        ? `Download ${convertedResult.filename}`
+                        : `Convert a file first to download ${activeTool.outputExt}`
+                    }
+                    className="btn-lime px-4 h-9 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>
+                      {downloading
+                        ? 'Downloading...'
+                        : `Download ${convertedResult ? convertedResult.outputExt : activeTool.outputExt.replace('.', '')}`}
+                    </span>
+                  </button>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Pre-Download Visual Preview Panel */}
-          {convertedResult && currentPreviewPage && (
-            <div className="mt-3.5 sm:mt-4 rounded-xl border border-[#A3E635]/60 bg-white/95 overflow-hidden shadow-sm">
-              {/* Preview Top Bar */}
-              <div className="px-3 sm:px-4 py-2.5 bg-[#F7FEE7]/90 border-b border-[#A3E635]/40 flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-bold text-[#166534] truncate">
-                    {convertedResult.filename}
-                  </p>
-                  <p className="text-[11px] text-slate-600 tabular-nums">
-                    {totalPreviewPages}{' '}
-                    {totalPreviewPages === 1 ? 'page' : 'pages'} ·{' '}
-                    {formatBytes(convertedResult.fileSizeBytes)}
-                    {currentPreviewPage.ocrApplied ? ' · OCR scanned' : ''}
-                    {currentPreviewPage.editableCount !== undefined &&
-                      (currentPreviewPage.isScannedFallback
-                        ? ' · Blank/image page'
-                        : ` · ${currentPreviewPage.editableCount} editable blocks`)}
-                    {currentPreviewPage.tableCount
-                      ? ` · ${currentPreviewPage.tableCount} ${currentPreviewPage.tableCount === 1 ? 'table' : 'tables'}`
-                      : ''}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  {currentPreviewPage.extractedTextPreview && (
-                    <div className="inline-flex rounded-lg border border-[#A3E635]/60 bg-white p-0.5 text-[11px] font-semibold">
+              {/* View Mode + Page Jumper row (when preview exists) */}
+              {convertedResult && (hasWordPreview || hasExtractedText || totalPreviewPages > 1) && (
+                <div className="mt-2 pt-2 border-t border-[#A3E635]/35 dark:border-[#84CC16]/25 flex flex-wrap items-center justify-between gap-2">
+                  {(hasWordPreview || hasExtractedText) ? (
+                    <div className="inline-flex rounded-lg border border-[#A3E635]/60 dark:border-[#84CC16]/50 bg-white dark:bg-neutral-900 p-0.5 text-[11px] font-semibold">
+                      {hasWordPreview && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewViewMode('word')}
+                          className={`px-2.5 py-1 rounded-md transition cursor-pointer whitespace-nowrap ${
+                            previewViewMode === 'word'
+                              ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black'
+                              : 'text-[#166534] dark:text-white hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
+                          }`}
+                        >
+                          Word Layout
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setPreviewViewMode('visual')}
-                        className={`px-2 py-1 rounded-md transition cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md transition cursor-pointer whitespace-nowrap ${
                           previewViewMode === 'visual'
-                            ? 'bg-[#166534] text-white'
-                            : 'text-[#166534] hover:bg-[#ECFCCB]'
+                            ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black'
+                            : 'text-[#166534] dark:text-white hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
                         }`}
                       >
-                        Layout
+                        {hasWordPreview ? 'Original PDF' : 'Layout'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewViewMode('text')}
-                        className={`px-2 py-1 rounded-md transition cursor-pointer ${
-                          previewViewMode === 'text'
-                            ? 'bg-[#166534] text-white'
-                            : 'text-[#166534] hover:bg-[#ECFCCB]'
-                        }`}
-                      >
-                        Editable Text
-                      </button>
+                      {hasExtractedText && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewViewMode('text')}
+                          className={`px-2.5 py-1 rounded-md transition cursor-pointer whitespace-nowrap ${
+                            previewViewMode === 'text'
+                              ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black'
+                              : 'text-[#166534] dark:text-white hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
+                          }`}
+                        >
+                          Editable Text
+                        </button>
+                      )}
                     </div>
+                  ) : (
+                    <span />
                   )}
 
-                  <div className="inline-flex items-center rounded-lg border border-[#A3E635]/60 bg-white overflow-hidden">
+                  <div className="inline-flex items-center rounded-lg border border-[#A3E635]/60 dark:border-[#84CC16]/50 bg-white dark:bg-neutral-900 overflow-hidden">
                     <button
                       type="button"
                       disabled={safePageIdx <= 0}
-                      onClick={() => setActivePreviewPage((p) => Math.max(0, p - 1))}
-                      aria-label="Previous converted page"
-                      className="h-8 w-8 flex items-center justify-center text-[#166534] hover:bg-[#ECFCCB] disabled:opacity-35 transition cursor-pointer"
+                      onClick={() => jumpToPage(safePageIdx - 1)}
+                      aria-label="Previous page"
+                      className="h-7 w-7 flex items-center justify-center text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
-                    <span className="px-2 text-[11px] sm:text-xs font-semibold text-[#166534] tabular-nums whitespace-nowrap">
+                    <span className="px-2 text-[11px] font-semibold text-[#166534] dark:text-white tabular-nums whitespace-nowrap">
                       {safePageIdx + 1} / {totalPreviewPages}
                     </span>
                     <button
                       type="button"
                       disabled={safePageIdx >= totalPreviewPages - 1}
-                      onClick={() =>
-                        setActivePreviewPage((p) =>
-                          Math.min(totalPreviewPages - 1, p + 1),
-                        )
-                      }
-                      aria-label="Next converted page"
-                      className="h-8 w-8 flex items-center justify-center text-[#166534] hover:bg-[#ECFCCB] disabled:opacity-35 transition cursor-pointer"
+                      onClick={() => jumpToPage(safePageIdx + 1)}
+                      aria-label="Next page"
+                      className="h-7 w-7 flex items-center justify-center text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+              )}
+            </div>
 
+            {/* Scrollable Body (Dropzone + Full Page Preview Stack) */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-white dark:bg-black">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragActive(true);
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={handleDrop}
+                className={`rounded-xl border-2 border-dashed ${
+                  convertedResult ? 'p-3 sm:p-4' : 'p-6 sm:p-8'
+                } text-center transition ${
+                  dragActive
+                    ? 'border-[#166534] dark:border-[#A3E635] bg-[#ECFCCB] dark:bg-neutral-900'
+                    : 'border-[#84CC16]/80 bg-[#F7FEE7]/75 dark:bg-neutral-950'
+                }`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={activeTool.accept}
+                  className="hidden"
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                    validateAndSetFile(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+
+                {!selectedFile ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedFile(null);
-                      resetConversionState();
-                    }}
-                    className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+                    disabled={converting}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full flex flex-col items-center justify-center gap-2.5 cursor-pointer py-3"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Convert another</span>
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-neutral-900 border border-[#A3E635] flex items-center justify-center text-[#166534] dark:text-[#A3E635] shadow-xs shrink-0">
+                      <UploadCloud className="w-6 h-6" />
+                    </span>
+                    <div className="text-center">
+                      <p className="font-semibold text-sm sm:text-base text-[#166534] dark:text-white">
+                        Click or drop your file to convert
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-white/75 mt-0.5">
+                        {activeTool.acceptHint} · Preview &amp; download as{' '}
+                        <strong className="text-[#166534] dark:text-[#A3E635]">
+                          {activeTool.outputExt}
+                        </strong>
+                      </p>
+                    </div>
                   </button>
-                </div>
-              </div>
-
-              {/* Active Page Preview Stage */}
-              <div className="p-2.5 sm:p-4 bg-slate-100/80 flex items-center justify-center">
-                {previewViewMode === 'text' &&
-                currentPreviewPage.extractedTextPreview ? (
-                  <div className="w-full max-w-2xl max-h-[360px] sm:max-h-[520px] overflow-y-auto rounded border border-slate-200 bg-white p-4 sm:p-6 shadow-md text-left">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#65A30D] mb-2">
-                      Extracted Editable Word Content (Page{' '}
-                      {currentPreviewPage.pageNumber})
-                    </p>
-                    <pre className="whitespace-pre-wrap break-words font-sans text-xs sm:text-sm leading-relaxed text-slate-800">
-                      {currentPreviewPage.extractedTextPreview}
-                    </pre>
-                  </div>
                 ) : (
-                  <img
-                    src={currentPreviewPage.previewDataUrl}
-                    alt={`Preview of page ${currentPreviewPage.pageNumber} in ${convertedResult.filename}`}
-                    className="max-h-[360px] sm:max-h-[520px] w-auto max-w-full object-contain rounded border border-slate-200 bg-white shadow-md"
-                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 text-left min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-white dark:bg-neutral-900 border border-[#A3E635] flex items-center justify-center text-[#166534] dark:text-[#A3E635] shrink-0">
+                        <activeTool.icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-xs sm:text-sm text-[#166534] dark:text-white truncate max-w-[220px] sm:max-w-md">
+                          {selectedFile.name}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/75 tabular-nums truncate">
+                          {formatBytes(selectedFile.size)}
+                          {progressText ? ` · ${progressText}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={converting}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3 h-8 rounded-lg bg-white dark:bg-neutral-900 border border-[#A3E635]/70 dark:border-[#84CC16]/50 text-xs font-semibold text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 transition cursor-pointer disabled:opacity-50"
+                      >
+                        Change file
+                      </button>
+                      <button
+                        type="button"
+                        disabled={converting}
+                        onClick={() => {
+                          setSelectedFile(null);
+                          resetConversionState();
+                        }}
+                        aria-label="Remove selected file"
+                        className="w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-white hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 flex items-center justify-center transition disabled:opacity-50 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {/* Multi-Page Thumbnail Strip + Footer Download Bar */}
-              <div className="px-3 sm:px-4 py-2.5 bg-white border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                {totalPreviewPages > 1 ? (
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                    {convertedResult.pages.map((page, idx) => {
-                      const isCurrent = idx === safePageIdx;
-                      return (
-                        <button
-                          key={page.pageNumber}
-                          type="button"
-                          onClick={() => setActivePreviewPage(idx)}
-                          aria-label={`View page ${page.pageNumber}`}
-                          className={`relative shrink-0 rounded-md overflow-hidden border transition cursor-pointer ${
-                            isCurrent
-                              ? 'border-[#65A30D] ring-2 ring-[#A3E635]'
-                              : 'border-slate-200 opacity-75 hover:opacity-100'
-                          }`}
-                        >
-                          <img
-                            src={page.previewDataUrl}
-                            alt={`Page ${page.pageNumber} thumbnail`}
-                            className="h-11 sm:h-12 w-auto object-cover bg-white"
-                          />
-                          <span className="block text-[9px] font-bold text-center py-0.5 bg-slate-50 text-[#166534] tabular-nums">
-                            {page.pageNumber}
+              {/* Scrollable Multi-Page Pre-Download Preview */}
+              {convertedResult && (
+                <div className="space-y-4">
+                  {convertedResult.pages.map((page, idx) => {
+                    const imageSrc =
+                      previewViewMode === 'word' && page.wordPreviewDataUrl
+                        ? page.wordPreviewDataUrl
+                        : page.previewDataUrl;
+
+                    return (
+                      <div
+                        key={`preview-page-${page.pageNumber}`}
+                        ref={(el) => {
+                          pageRefs.current[idx] = el;
+                        }}
+                        className="rounded-xl border border-[#A3E635]/60 dark:border-[#84CC16]/40 bg-slate-100 dark:bg-neutral-950 overflow-hidden shadow-sm"
+                      >
+                        <div className="px-3.5 py-2 bg-[#F7FEE7] dark:bg-neutral-900 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30 flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#166534] dark:text-[#A3E635] tabular-nums">
+                            Page {page.pageNumber} of {totalPreviewPages}
                           </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-600">
-                    {currentPreviewPage.extractedTextPreview
-                      ? 'Converted to editable Word paragraphs, tables & clean images.'
-                      : `Preview matches the ${convertedResult.outputExt} layout ready for download.`}
-                  </p>
-                )}
+                          <span className="text-[11px] text-slate-600 dark:text-white/75 tabular-nums">
+                            {page.ocrApplied ? 'OCR Extracted' : 'Native Layout'}
+                            {page.editableCount !== undefined &&
+                              ` · ${page.editableCount} editable blocks`}
+                          </span>
+                        </div>
 
-                <button
-                  type="button"
-                  disabled={downloading}
-                  onClick={() => void handleDownloadConverted()}
-                  className="btn-lime px-4 h-9 rounded-lg font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>
-                    {downloading
-                      ? 'Downloading...'
-                      : `Download ${convertedResult.outputExt}`}
-                  </span>
-                </button>
-              </div>
+                        <div className="p-3 sm:p-4 flex items-center justify-center">
+                          {previewViewMode === 'text' && page.extractedTextPreview ? (
+                            <div className="w-full max-w-2xl rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-black p-4 shadow-sm text-left">
+                              <pre className="whitespace-pre-wrap break-words font-sans text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-white/90">
+                                {page.extractedTextPreview}
+                              </pre>
+                            </div>
+                          ) : (
+                            <img
+                              src={imageSrc}
+                              alt={`Preview of page ${page.pageNumber}`}
+                              className="max-h-[540px] w-auto max-w-full object-contain rounded border border-slate-200 dark:border-neutral-800 bg-white shadow-md"
+                            />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

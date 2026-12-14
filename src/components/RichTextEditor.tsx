@@ -425,30 +425,30 @@ export function RichTextEditor({
   const btnCls = (active = false) =>
     `inline-flex items-center justify-center h-7 min-w-[28px] px-1.5 rounded-md text-xs font-semibold transition border ${
       active
-        ? 'bg-[#166534] text-white border-[#166534] shadow-xs'
-        : 'bg-white text-gray-700 border-gray-200 hover:bg-[#ECFCCB] hover:text-[#166534] hover:border-[#A3E635]'
+        ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16] shadow-xs'
+        : 'bg-white dark:bg-neutral-800 text-gray-700 dark:text-white border-gray-200 dark:border-neutral-700 hover:bg-[#ECFCCB] dark:hover:bg-neutral-700 hover:text-[#166534] dark:hover:text-[#A3E635] hover:border-[#A3E635] dark:hover:border-[#84CC16]'
     }`;
 
   return (
-    <div className="mb-4 rounded-2xl border border-[#A3E635] bg-white shadow-sm overflow-hidden">
+    <div className="mb-4 rounded-2xl border border-[#A3E635] dark:border-[#84CC16]/70 bg-white dark:bg-neutral-950 shadow-sm overflow-hidden">
       {/* Header label bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-[#F7FEE7] to-[#ECFCCB]/70 border-b border-[#A3E635]/50">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-[#F7FEE7] to-[#ECFCCB]/70 dark:from-neutral-900 dark:to-neutral-900 border-b border-[#A3E635]/50 dark:border-[#84CC16]/30">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#166534]">
+          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#166534] dark:text-[#A3E635]">
             Long Text — Document Editor
           </span>
         </div>
-        <span className="text-[11px] text-[#65A30D] font-medium">
+        <span className="text-[11px] text-[#65A30D] dark:text-white/75 font-medium">
           Added cleanly as formatted A4 pages after cover
         </span>
       </div>
 
       {/* Word-style Formatting Toolbar */}
-      <div className="px-2.5 sm:px-3 py-2 bg-gray-50/90 border-b border-gray-200 space-y-1.5">
+      <div className="px-2.5 sm:px-3 py-2 bg-gray-50/90 dark:bg-neutral-900 border-b border-gray-200 dark:border-neutral-800 space-y-1.5">
         {/* Row 1: History, Font Family, Font Size, Basic Formatting, Colors */}
         <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
           {/* Undo / Redo */}
-          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200">
+          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200 dark:border-neutral-700">
             <button
               type="button"
               title="Undo"
@@ -475,7 +475,7 @@ export function RichTextEditor({
             title="Font family (select text or change document default)"
             value={selectionFontFamily}
             onChange={(e) => handleFontFamilyChange(e.target.value)}
-            className="h-7 rounded-md border border-gray-200 bg-white px-2 text-xs font-medium text-gray-800 outline-none focus:border-[#65a30d] max-w-[138px]"
+            className="h-7 rounded-md border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2 text-xs font-medium text-gray-800 dark:text-white outline-none focus:border-[#65a30d] dark:focus:border-[#84CC16] max-w-[138px]"
           >
             {FONT_FAMILIES.map((f) => (
               <option key={f.label} value={f.value}>
@@ -485,13 +485,13 @@ export function RichTextEditor({
           </select>
 
           {/* Font Size + Quick A- / A+ */}
-          <div className="flex items-center gap-0.5 pr-1.5 border-r border-gray-200">
+          <div className="flex items-center gap-0.5 pr-1.5 border-r border-gray-200 dark:border-neutral-700">
             <select
               aria-label="Font size in points"
               title="Font size"
               value={FONT_SIZES_PT.includes(selectionFontPt) ? selectionFontPt : docStyle.fontSizePt}
               onChange={(e) => handleFontSizeChange(Number(e.target.value))}
-              className="h-7 rounded-md border border-gray-200 bg-white px-1.5 text-xs font-medium text-gray-800 outline-none focus:border-[#65a30d]"
+              className="h-7 rounded-md border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 text-xs font-medium text-gray-800 dark:text-white outline-none focus:border-[#65a30d] dark:focus:border-[#84CC16]"
             >
               {FONT_SIZES_PT.map((pt) => (
                 <option key={pt} value={pt}>
@@ -520,7 +520,7 @@ export function RichTextEditor({
           </div>
 
           {/* Bold, Italic, Underline, Strikethrough */}
-          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200">
+          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200 dark:border-neutral-700">
             <button
               type="button"
               title="Bold (Ctrl+B)"
@@ -575,8 +575,8 @@ export function RichTextEditor({
               />
             </button>
             {activePopover === 'color' && (
-              <div className="absolute left-0 top-8 z-30 w-48 rounded-xl border border-gray-200 bg-white p-2.5 shadow-lg">
-                <p className="text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+              <div className="absolute left-0 top-8 z-30 w-48 rounded-xl border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-2.5 shadow-lg">
+                <p className="text-[10px] font-bold uppercase text-gray-500 dark:text-neutral-400 mb-1.5">
                   Font Color
                 </p>
                 <div className="grid grid-cols-5 gap-1.5 mb-2">
@@ -587,12 +587,12 @@ export function RichTextEditor({
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleApplyColor(hex)}
                       aria-label={`Color ${hex}`}
-                      className="w-7 h-7 rounded-md border border-gray-200 hover:scale-110 transition"
+                      className="w-7 h-7 rounded-md border border-gray-200 dark:border-neutral-700 hover:scale-110 transition"
                       style={{ backgroundColor: hex }}
                     />
                   ))}
                 </div>
-                <label className="flex items-center justify-between text-[11px] font-medium text-gray-700 pt-1.5 border-t border-gray-100 cursor-pointer">
+                <label className="flex items-center justify-between text-[11px] font-medium text-gray-700 dark:text-white pt-1.5 border-t border-gray-100 dark:border-neutral-800 cursor-pointer">
                   <span>Custom color</span>
                   <input
                     type="color"
@@ -606,7 +606,7 @@ export function RichTextEditor({
           </div>
 
           {/* Highlight Popover */}
-          <div className="relative pr-1.5 border-r border-gray-200" data-editor-popover>
+          <div className="relative pr-1.5 border-r border-gray-200 dark:border-neutral-700" data-editor-popover>
             <button
               type="button"
               title="Text Highlight Color"
@@ -617,8 +617,8 @@ export function RichTextEditor({
               <Highlighter size={14} />
             </button>
             {activePopover === 'highlight' && (
-              <div className="absolute left-0 top-8 z-30 w-48 rounded-xl border border-gray-200 bg-white p-2.5 shadow-lg">
-                <p className="text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+              <div className="absolute left-0 top-8 z-30 w-48 rounded-xl border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-2.5 shadow-lg">
+                <p className="text-[10px] font-bold uppercase text-gray-500 dark:text-neutral-400 mb-1.5">
                   Highlight Color
                 </p>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -629,7 +629,7 @@ export function RichTextEditor({
                       title={item.label}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleApplyHighlight(item.value)}
-                      className="h-7 rounded-md border border-gray-300 text-[10px] font-semibold text-gray-700 hover:scale-105 transition flex items-center justify-center"
+                      className="h-7 rounded-md border border-gray-300 dark:border-neutral-600 text-[10px] font-semibold text-gray-700 hover:scale-105 transition flex items-center justify-center"
                       style={{
                         backgroundColor:
                           item.value === 'transparent' ? '#ffffff' : item.value,
@@ -656,12 +656,12 @@ export function RichTextEditor({
               <span className="ml-0.5">Aa</span>
             </button>
             {activePopover === 'case' && (
-              <div className="absolute right-0 sm:left-0 top-8 z-30 w-36 rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg space-y-1">
+              <div className="absolute right-0 sm:left-0 top-8 z-30 w-36 rounded-xl border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-1.5 shadow-lg space-y-1">
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleTransformCase('upper')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[#ECFCCB] text-gray-800"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 text-gray-800 dark:text-white"
                 >
                   UPPERCASE
                 </button>
@@ -669,7 +669,7 @@ export function RichTextEditor({
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleTransformCase('lower')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[#ECFCCB] text-gray-800"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 text-gray-800 dark:text-white"
                 >
                   lowercase
                 </button>
@@ -677,7 +677,7 @@ export function RichTextEditor({
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleTransformCase('title')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[#ECFCCB] text-gray-800"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 text-gray-800 dark:text-white"
                 >
                   Title Case
                 </button>
@@ -696,9 +696,9 @@ export function RichTextEditor({
         </div>
 
         {/* Row 2: Alignment, Lists (Bullet, 1-2-3, Roman, Alpha), Indent, Spacing */}
-        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 pt-1 border-t border-gray-200/70">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 pt-1 border-t border-gray-200/70 dark:border-neutral-800">
           {/* Alignment */}
-          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200">
+          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200 dark:border-neutral-700">
             <button
               type="button"
               title="Align Left"
@@ -738,7 +738,7 @@ export function RichTextEditor({
           </div>
 
           {/* Lists: Bullets, Numbers, Roman (I/II/III & i/ii/iii), Alphabet (A/B/C) */}
-          <div className="flex flex-wrap items-center gap-1 pr-1.5 border-r border-gray-200">
+          <div className="flex flex-wrap items-center gap-1 pr-1.5 border-r border-gray-200 dark:border-neutral-700">
             <button
               type="button"
               title="Bulleted List"
@@ -788,7 +788,7 @@ export function RichTextEditor({
           </div>
 
           {/* Indent / Outdent */}
-          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200">
+          <div className="flex items-center gap-1 pr-1.5 border-r border-gray-200 dark:border-neutral-700">
             <button
               type="button"
               title="Decrease Indent"
@@ -822,9 +822,9 @@ export function RichTextEditor({
               <ChevronDown size={12} className="ml-0.5" />
             </button>
             {activePopover === 'spacing' && (
-              <div className="absolute right-0 sm:left-0 top-8 z-30 w-64 rounded-xl border border-gray-200 bg-white p-3 shadow-xl space-y-3">
+              <div className="absolute right-0 sm:left-0 top-8 z-30 w-64 rounded-xl border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-3 shadow-xl space-y-3">
                 <div>
-                  <p className="text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase text-gray-500 dark:text-neutral-400 mb-1.5">
                     Line Spacing
                   </p>
                   <div className="grid grid-cols-3 gap-1">
@@ -836,8 +836,8 @@ export function RichTextEditor({
                         onClick={() => handleParagraphLineSpacing(lh)}
                         className={`py-1 rounded-md text-xs font-semibold border transition ${
                           docStyle.lineHeight === lh
-                            ? 'bg-[#166534] text-white border-[#166534]'
-                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-[#ECFCCB]'
+                            ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16]'
+                            : 'bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-white border-gray-200 dark:border-neutral-700 hover:bg-[#ECFCCB] dark:hover:bg-neutral-700'
                         }`}
                       >
                         {lh}x
@@ -847,7 +847,7 @@ export function RichTextEditor({
                 </div>
 
                 <div>
-                  <p className="text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase text-gray-500 dark:text-neutral-400 mb-1.5">
                     Letter Spacing
                   </p>
                   <div className="grid grid-cols-2 gap-1">
@@ -859,8 +859,8 @@ export function RichTextEditor({
                         onClick={() => onStyleChange({ letterSpacingPx: ls.value })}
                         className={`py-1 px-2 rounded-md text-xs font-semibold border transition ${
                           docStyle.letterSpacingPx === ls.value
-                            ? 'bg-[#166534] text-white border-[#166534]'
-                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-[#ECFCCB]'
+                            ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16]'
+                            : 'bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-white border-gray-200 dark:border-neutral-700 hover:bg-[#ECFCCB] dark:hover:bg-neutral-700'
                         }`}
                       >
                         {ls.label}
@@ -870,7 +870,7 @@ export function RichTextEditor({
                 </div>
 
                 <div>
-                  <p className="text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+                  <p className="text-[10px] font-bold uppercase text-gray-500 dark:text-neutral-400 mb-1.5">
                     Paragraph Spacing
                   </p>
                   <div className="grid grid-cols-2 gap-1">
@@ -882,8 +882,8 @@ export function RichTextEditor({
                         onClick={() => onStyleChange({ paragraphGapPx: pg.value })}
                         className={`py-1 px-2 rounded-md text-xs font-semibold border transition ${
                           docStyle.paragraphGapPx === pg.value
-                            ? 'bg-[#166534] text-white border-[#166534]'
-                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-[#ECFCCB]'
+                            ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16]'
+                            : 'bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-white border-gray-200 dark:border-neutral-700 hover:bg-[#ECFCCB] dark:hover:bg-neutral-700'
                         }`}
                       >
                         {pg.label}
@@ -898,9 +898,9 @@ export function RichTextEditor({
       </div>
 
       {/* Rich ContentEditable Canvas */}
-      <div className="relative bg-white">
+      <div className="relative bg-white dark:bg-black">
         {plainText.trim().length === 0 && (
-          <div className="pointer-events-none absolute top-3.5 left-4 right-4 text-sm text-gray-400">
+          <div className="pointer-events-none absolute top-3.5 left-4 right-4 text-sm text-gray-400 dark:text-neutral-400">
             Write or paste your report content here — format headings, fonts, sizes, colors,
             Roman numerals (I, II, III), bullet lists, alignment, and spacing just like MS Word...
           </div>
@@ -916,7 +916,7 @@ export function RichTextEditor({
             saveSelection();
             emitChange();
           }}
-          className="rich-doc-content min-h-[220px] max-h-[460px] overflow-y-auto px-4 py-3.5 outline-none focus:bg-[#F7FEE7]/25 transition-colors"
+          className="rich-doc-content min-h-[220px] max-h-[460px] overflow-y-auto px-4 py-3.5 outline-none dark:text-white focus:bg-[#F7FEE7]/25 dark:focus:bg-neutral-950 transition-colors"
           style={{
             fontFamily: docStyle.fontFamily,
             fontSize: `${docStyle.fontSizePt}pt`,
@@ -928,11 +928,11 @@ export function RichTextEditor({
       </div>
 
       {/* Live Word / Char Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 bg-gray-50 border-t border-gray-200 text-[11px] text-gray-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 bg-gray-50 dark:bg-neutral-900 border-t border-gray-200 dark:border-neutral-800 text-[11px] text-gray-500 dark:text-white/75">
         <span>
           {wordCount} {wordCount === 1 ? 'word' : 'words'} · {charCount} characters
         </span>
-        <span className="text-[#166534] font-medium">
+        <span className="text-[#166534] dark:text-[#A3E635] font-medium">
           Default: {FONT_FAMILIES.find((f) => f.value === docStyle.fontFamily)?.label ?? 'Serif'} ·{' '}
           {docStyle.fontSizePt}pt · {docStyle.lineHeight}x spacing
         </span>

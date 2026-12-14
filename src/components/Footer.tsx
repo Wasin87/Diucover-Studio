@@ -64,7 +64,7 @@ function SocialLink({
 export function Footer() {
   return (
     <footer className="mt-8 sm:mt-12 px-3 sm:px-6 md:px-10 pb-20 md:pb-10">
-      <div className="footer-card relative overflow-hidden max-w-5xl mx-auto rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#166534] via-[#3f6212] to-[#65A30D] text-white p-4 sm:p-6 shadow-[0_20px_60px_-20px_rgba(22,101,52,0.6)]">
+      <div className="footer-card relative overflow-hidden max-w-5xl mx-auto rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#166534] via-[#3f6212] to-[#65A30D] dark:from-[#09090b] dark:via-[#052e16] dark:to-[#1a2e05] dark:border dark:border-[#84CC16]/40 text-white p-4 sm:p-6 shadow-[0_20px_60px_-20px_rgba(22,101,52,0.6)] dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]">
         <span className="footer-shine" aria-hidden="true" />
         <div className="relative flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">

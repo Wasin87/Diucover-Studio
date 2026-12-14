@@ -93,13 +93,13 @@ export function PwaInstallPrompt() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-[#A3E635]/40"
+            className="relative w-full max-w-sm rounded-3xl bg-white dark:bg-neutral-950 p-6 shadow-2xl border border-[#A3E635]/40 dark:border-[#84CC16]/50"
           >
             <button
               type="button"
               onClick={() => setShowIosGuide(false)}
               aria-label="Close"
-              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center"
+              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-700 dark:text-white flex items-center justify-center"
             >
               <X size={16} />
             </button>
@@ -108,33 +108,33 @@ export function PwaInstallPrompt() {
                 <Download size={22} />
               </div>
               <div>
-                <h3 className="font-display text-lg text-[#166534] font-bold">
+                <h3 className="font-display text-lg text-[#166534] dark:text-[#A3E635] font-bold">
                   Install on iPhone / iPad
                 </h3>
-                <p className="text-xs text-gray-500">Add to your Home Screen</p>
+                <p className="text-xs text-gray-500 dark:text-white/75">Add to your Home Screen</p>
               </div>
             </div>
-            <ol className="mt-5 space-y-3 text-sm text-gray-700">
+            <ol className="mt-5 space-y-3 text-sm text-gray-700 dark:text-white/90">
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 w-6 h-6 rounded-full bg-[#ECFCCB] text-[#166534] text-xs font-bold flex items-center justify-center">
+                <span className="mt-0.5 w-6 h-6 rounded-full bg-[#ECFCCB] dark:bg-neutral-800 text-[#166534] dark:text-[#A3E635] text-xs font-bold flex items-center justify-center">
                   1
                 </span>
                 <span>
-                  Tap the <Share size={14} className="inline -mt-0.5 text-[#65A30D]" />{' '}
+                  Tap the <Share size={14} className="inline -mt-0.5 text-[#65A30D] dark:text-[#A3E635]" />{' '}
                   <b>Share</b> button in Safari toolbar.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 w-6 h-6 rounded-full bg-[#ECFCCB] text-[#166534] text-xs font-bold flex items-center justify-center">
+                <span className="mt-0.5 w-6 h-6 rounded-full bg-[#ECFCCB] dark:bg-neutral-800 text-[#166534] dark:text-[#A3E635] text-xs font-bold flex items-center justify-center">
                   2
                 </span>
                 <span>
-                  Scroll down and tap <Plus size={14} className="inline -mt-0.5 text-[#65A30D]" />{' '}
+                  Scroll down and tap <Plus size={14} className="inline -mt-0.5 text-[#65A30D] dark:text-[#A3E635]" />{' '}
                   <b>Add to Home Screen</b>.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 w-6 h-6 rounded-full bg-[#ECFCCB] text-[#166534] text-xs font-bold flex items-center justify-center">
+                <span className="mt-0.5 w-6 h-6 rounded-full bg-[#ECFCCB] dark:bg-neutral-800 text-[#166534] dark:text-[#A3E635] text-xs font-bold flex items-center justify-center">
                   3
                 </span>
                 <span>

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --lime-50: #f7fee7;
@@ -10,6 +11,12 @@
   --radius: 0.625rem;
   --background: #ffffff;
   --foreground: #0f172b;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #ffffff;
 }
 
 .font-display {
@@ -28,6 +35,15 @@ body {
   background-attachment: fixed;
   font-family: 'DM Sans', sans-serif;
   color: #0f172b;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dark body {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(132, 204, 22, 0.06), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(22, 101, 52, 0.08), transparent 40%) !important;
 }
 
 .dot-grid {
@@ -35,12 +51,23 @@ body {
   background-size: 22px 22px;
 }
 
+.dark .dot-grid {
+  background-image: radial-gradient(rgba(132, 204, 22, 0.14) 1px, transparent 1px);
+}
+
 .glass {
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.78);
   border: 1px solid rgba(132, 204, 22, 0.25);
   box-shadow: 0 10px 40px -10px rgba(101, 163, 13, 0.18);
+}
+
+.dark .glass {
+  background: rgba(10, 10, 10, 0.94) !important;
+  border: 1px solid rgba(132, 204, 22, 0.35) !important;
+  box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.85) !important;
+  color: #ffffff !important;
 }
 
 .card-deep {
@@ -55,6 +82,16 @@ body {
   box-shadow: 0 10px 30px -12px rgba(22, 101, 52, 0.35), inset 0 1px rgba(255, 255, 255, 0.55);
 }
 
+.dark .card-deep {
+  background:
+    radial-gradient(circle at 100% 0, rgba(132, 204, 22, 0.16), transparent 55%),
+    radial-gradient(circle at 0 100%, rgba(22, 101, 52, 0.28), transparent 55%),
+    linear-gradient(135deg, #09090b, #111311 55%, #050505);
+  border: 1px solid rgba(132, 204, 22, 0.38);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.85), inset 0 1px rgba(163, 230, 53, 0.12);
+  color: #ffffff !important;
+}
+
 .card-deep::before {
   content: "";
   pointer-events: none;
@@ -63,6 +100,10 @@ body {
   position: absolute;
   inset: 0;
   transform: translateX(-110%);
+}
+
+.dark .card-deep::before {
+  background: linear-gradient(120deg, transparent 30%, rgba(163, 230, 53, 0.15), transparent 70%);
 }
 
 .card-deep:hover::before {
@@ -75,12 +116,25 @@ body {
   box-shadow: 0 22px 50px -18px rgba(22, 101, 52, 0.55);
 }
 
+.dark .card-deep:hover {
+  border-color: #a3e635;
+  box-shadow: 0 20px 45px -15px rgba(132, 204, 22, 0.35);
+}
+
 .card-deep.is-active {
   color: #ffffff;
   background:
     radial-gradient(circle at 100% 0, rgba(132, 204, 22, 0.55), transparent 55%),
     linear-gradient(135deg, #bef264, #84cc16 60%, #65a30d);
   border-color: #166534;
+}
+
+.dark .card-deep.is-active {
+  color: #000000;
+  background:
+    radial-gradient(circle at 100% 0, rgba(190, 242, 100, 0.9), transparent 55%),
+    linear-gradient(135deg, #bef264, #84cc16 60%, #65a30d);
+  border-color: #bef264;
 }
 
 @keyframes pop-in {
@@ -164,11 +218,26 @@ body {
   transition: all 0.2s;
 }
 
+.dark .float-label input,
+.dark .float-label textarea {
+  background: #0a0a0a !important;
+  color: #ffffff !important;
+  border: 1px solid #262626;
+  border-bottom: 2px solid #84cc16;
+}
+
 .float-label input:focus,
 .float-label textarea:focus {
   background: #f7fee7;
   border-bottom-color: #166534;
   box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.15);
+}
+
+.dark .float-label input:focus,
+.dark .float-label textarea:focus {
+  background: #111111 !important;
+  border-bottom-color: #a3e635;
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.25);
 }
 
 .float-label label {
@@ -182,6 +251,10 @@ body {
   left: 12px;
 }
 
+.dark .float-label label {
+  color: #a3e635 !important;
+}
+
 .float-label input:focus + label,
 .float-label input:not(:placeholder-shown) + label,
 .float-label textarea:focus + label,
@@ -190,6 +263,13 @@ body {
   font-size: 11px;
   font-weight: 700;
   top: 4px;
+}
+
+.dark .float-label input:focus + label,
+.dark .float-label input:not(:placeholder-shown) + label,
+.dark .float-label textarea:focus + label,
+.dark .float-label textarea:not(:placeholder-shown) + label {
+  color: #bef264 !important;
 }
 
 .float-label.is-date input[type="date"] {
@@ -201,6 +281,10 @@ body {
   font-size: 11px;
   font-weight: 600;
   top: 4px;
+}
+
+.dark .float-label.is-date label {
+  color: #a3e635 !important;
 }
 
 .float-label.is-date input[type="date"]::-webkit-calendar-picker-indicator {
@@ -229,6 +313,12 @@ body {
   top: 50%;
   right: 10px;
   transform: translateY(-50%);
+}
+
+.dark .float-label.is-date .date-icon {
+  background: #171717;
+  color: #a3e635;
+  border-color: rgba(163, 230, 53, 0.4);
 }
 
 .accordion-body {
@@ -397,6 +487,10 @@ body {
   overflow-wrap: break-word;
 }
 
+.dark .rich-doc-content:not(.text-doc-page .rich-doc-content) {
+  color: #ffffff;
+}
+
 .rich-doc-content p,
 .rich-doc-content div {
   margin-top: 0;
@@ -445,6 +539,10 @@ body {
   color: #334155;
 }
 
+.dark .rich-doc-content:not(.text-doc-page .rich-doc-content) blockquote {
+  color: #d4d4d8;
+}
+
 .rich-doc-content h1 {
   font-size: 1.6em;
   font-weight: 700;
@@ -462,7 +560,6 @@ body {
   font-weight: 700;
   margin: 0.3em 0 0.25em;
 }
-
 
 @media (max-width: 1100px) {
   .a4-wrap {

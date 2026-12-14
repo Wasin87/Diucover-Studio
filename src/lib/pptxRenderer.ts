@@ -215,7 +215,13 @@ function isDarkHex(hex: string): boolean {
 
 async function parseTheme(zip: JSZip): Promise<ThemeColors> {
   const theme: ThemeColors = { ...DEFAULT_THEME };
-  const themeFile = zip.file('ppt/theme/theme1.xml');
+  let themeFile = zip.file('ppt/theme/theme1.xml');
+  if (!themeFile) {
+    const anyThemePath = Object.keys(zip.files).find((p) =>
+      /^ppt\/theme\/theme\d+\.xml$/.test(p),
+    );
+    if (anyThemePath) themeFile = zip.file(anyThemePath);
+  }
   if (!themeFile) return theme;
   const doc = parseXml(await themeFile.async('text'));
   const clrScheme = getElementsByLocalName(doc, 'clrScheme')[0];
@@ -277,6 +283,7 @@ interface PlaceholderTemplate {
   defaultFontPt: number;
   defaultColor: string | null;
   defaultAlign: 'left' | 'center' | 'right' | null;
+  defaultBold?: boolean;
 }
 
 function parseXfrm(
@@ -343,13 +350,24 @@ function extractPlaceholdersFromDoc(
     const defaultColor = parseColorFromFill(defRPr, theme);
     const algn = lvl1pPr?.getAttribute('algn') || null;
     const defaultAlign =
-      algn === 'ctr' ? 'center' : algn === 'r' ? 'right' : algn === 'l' ? 'left' : null;
+      algn === 'ctr'
+        ? 'center'
+        : algn === 'r'
+          ? 'right'
+          : algn === 'l' || algn === 'just'
+            ? 'left'
+            : null;
+    const defaultBold =
+      defRPr?.getAttribute('b') === '1' ||
+      ph.type === 'ctrTitle' ||
+      ph.type === 'title';
 
     const tpl: PlaceholderTemplate = {
       rect,
       defaultFontPt,
       defaultColor,
       defaultAlign,
+      defaultBold,
     };
 
     if (ph.type) {
@@ -361,28 +379,6 @@ function extractPlaceholdersFromDoc(
       if (!target.has(key) || tpl.rect) target.set(key, tpl);
     }
   }
-}
-
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-): string[] {
-  if (!text) return [''];
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth || !current) {
-      current = candidate;
-    } else {
-      lines.push(current);
-      current = word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines.length ? lines : [''];
 }
 
 function renderTextBody(
@@ -414,11 +410,18 @@ function renderTextBody(
   const contentW = Math.max(20, rect.w - padL - padR);
   const paragraphs = getDirectChildren(txBody, 'p');
 
-  interface RenderedLine {
+  interface StyledToken {
     text: string;
     font: string;
     color: string;
     fontSizePx: number;
+    width: number;
+  }
+
+  interface RenderedLine {
+    tokens: StyledToken[];
+    totalWidth: number;
+    maxFontSizePx: number;
     lineHeightPx: number;
     align: 'left' | 'center' | 'right';
   }
@@ -440,75 +443,123 @@ function renderTextBody(
     const buChar = pPr ? getDirectChild(pPr, 'buChar')?.getAttribute('char') : null;
     const buAuto = pPr ? getDirectChild(pPr, 'buAutoNum') : null;
     const hasBullet = Boolean(buChar || buAuto) && !getDirectChild(pPr!, 'buNone');
+    const defRPr = pPr ? getDirectChild(pPr, 'defRPr') : null;
 
-    // Collect line segments split by <a:br/>
-    const segments: { text: string; rPr: Element | null }[] = [];
-    let curText = '';
-    let curRPr: Element | null = null;
-
+    // Collect logical line groups split by <a:br/>, keeping every <a:r> with its exact rPr
+    const lineGroups: { text: string; rPr: Element | null }[][] = [[]];
     for (let i = 0; i < p.children.length; i++) {
       const child = p.children[i];
       if (child.localName === 'r' || child.localName === 'fld') {
         const tEl = getDirectChild(child, 't');
-        if (tEl && tEl.textContent) {
-          curText += tEl.textContent;
-          if (!curRPr) curRPr = getDirectChild(child, 'rPr');
+        const txt = tEl?.textContent || '';
+        if (txt) {
+          lineGroups[lineGroups.length - 1].push({
+            text: txt,
+            rPr: getDirectChild(child, 'rPr'),
+          });
         }
       } else if (child.localName === 'br') {
-        segments.push({ text: curText, rPr: curRPr });
-        curText = '';
-        curRPr = null;
+        lineGroups.push([]);
       }
     }
-    if (curText || segments.length === 0) {
-      segments.push({ text: curText, rPr: curRPr });
-    }
 
-    const nonEmptySegs = segments.filter((s) => s.text.length > 0);
-    if (nonEmptySegs.length === 0) {
+    const totalChars = lineGroups.reduce(
+      (sum, grp) => sum + grp.reduce((s, r) => s + r.text.length, 0),
+      0,
+    );
+    if (totalChars === 0) {
       allLines.push({
-        text: '',
-        font: `${Math.round(defaultFontPt * ptToPx)}px "DM Sans", Arial, sans-serif`,
-        color: fallbackTextColor,
-        fontSizePx: defaultFontPt * ptToPx,
+        tokens: [],
+        totalWidth: 0,
+        maxFontSizePx: defaultFontPt * ptToPx,
         lineHeightPx: defaultFontPt * ptToPx * 1.25,
         align,
       });
       continue;
     }
 
-    segments.forEach((seg, segIdx) => {
-      let text = seg.text;
-      if (!text.trim()) return;
-      if (segIdx === 0 && hasBullet) {
-        text = `${buChar || '•'} ${text}`;
-      }
+    lineGroups.forEach((grp, grpIdx) => {
+      const tokens: StyledToken[] = [];
+      grp.forEach((run, runIdx) => {
+        const rPr = run.rPr || defRPr;
+        const szAttr = rPr?.getAttribute('sz') || defRPr?.getAttribute('sz');
+        const fontPt = szAttr ? Number(szAttr) / 100 : defaultFontPt;
+        const fontSizePx = Math.max(9, fontPt * ptToPx);
+        const bold = (rPr?.getAttribute('b') ?? defRPr?.getAttribute('b')) === '1' ? '700 ' : '';
+        const italic = (rPr?.getAttribute('i') ?? defRPr?.getAttribute('i')) === '1' ? 'italic ' : '';
+        const latin = rPr ? getDirectChild(rPr, 'latin') : null;
+        const typeface = latin?.getAttribute('typeface') || 'DM Sans';
+        const font = `${italic}${bold}${Math.round(fontSizePx)}px "${typeface}", "DM Sans", Arial, sans-serif`;
+        const color =
+          parseColorFromFill(rPr, theme) ||
+          parseColorFromFill(defRPr, theme) ||
+          fallbackTextColor;
 
-      const rPr = seg.rPr || (pPr ? getDirectChild(pPr, 'defRPr') : null);
-      const szAttr = rPr?.getAttribute('sz');
-      const fontPt = szAttr ? Number(szAttr) / 100 : defaultFontPt;
-      const fontSizePx = Math.max(9, fontPt * ptToPx);
-      const bold = rPr?.getAttribute('b') === '1' ? '700 ' : '';
-      const italic = rPr?.getAttribute('i') === '1' ? 'italic ' : '';
-      const latin = rPr ? getDirectChild(rPr, 'latin') : null;
-      const typeface = latin?.getAttribute('typeface') || 'DM Sans';
-      const font = `${italic}${bold}${Math.round(fontSizePx)}px "${typeface}", "DM Sans", Arial, sans-serif`;
-      const color = parseColorFromFill(rPr, theme) || fallbackTextColor;
+        let text = run.text;
+        if (grpIdx === 0 && runIdx === 0 && hasBullet) {
+          text = `${buChar || '•'} ${text}`;
+        }
 
-      ctx.save();
-      ctx.font = font;
-      const wrapped = wrapText(ctx, text, contentW);
-      ctx.restore();
+        ctx.save();
+        ctx.font = font;
+        for (const piece of text.split(/(\s+)/)) {
+          if (!piece) continue;
+          tokens.push({
+            text: piece,
+            font,
+            color,
+            fontSizePx,
+            width: ctx.measureText(piece).width,
+          });
+        }
+        ctx.restore();
+      });
 
-      for (const line of wrapped) {
+      if (tokens.length === 0) {
         allLines.push({
-          text: line,
-          font,
-          color,
-          fontSizePx,
-          lineHeightPx: fontSizePx * 1.28,
+          tokens: [],
+          totalWidth: 0,
+          maxFontSizePx: defaultFontPt * ptToPx,
+          lineHeightPx: defaultFontPt * ptToPx * 1.25,
           align,
         });
+        return;
+      }
+
+      // Wrap tokens horizontally while keeping inline per-run fonts & colors
+      let curToks: StyledToken[] = [];
+      let curW = 0;
+      let curMaxPx = tokens[0].fontSizePx;
+
+      const pushWrappedLine = () => {
+        while (curToks.length && /^\s+$/.test(curToks[curToks.length - 1].text)) {
+          const popped = curToks.pop()!;
+          curW -= popped.width;
+        }
+        allLines.push({
+          tokens: curToks,
+          totalWidth: curW,
+          maxFontSizePx: curMaxPx,
+          lineHeightPx: curMaxPx * 1.28,
+          align,
+        });
+        curToks = [];
+        curW = 0;
+        curMaxPx = defaultFontPt * ptToPx;
+      };
+
+      for (const tok of tokens) {
+        const isSpace = /^\s+$/.test(tok.text);
+        if (curToks.length === 0 && isSpace) continue;
+        if (curToks.length > 0 && !isSpace && curW + tok.width > contentW) {
+          pushWrappedLine();
+        }
+        curToks.push(tok);
+        curW += tok.width;
+        curMaxPx = Math.max(curMaxPx, tok.fontSizePx);
+      }
+      if (curToks.length > 0) {
+        pushWrappedLine();
       }
     });
   }
@@ -526,20 +577,27 @@ function renderTextBody(
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
   ctx.clip();
   ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
 
   for (const line of allLines) {
     if (cursorY > rect.y + rect.h) break;
-    if (line.text) {
-      ctx.font = line.font;
-      ctx.fillStyle = line.color;
-      ctx.textAlign = line.align;
-      const drawX =
-        line.align === 'center'
-          ? rect.x + rect.w / 2
-          : line.align === 'right'
-            ? rect.x + rect.w - padR
-            : rect.x + padL;
-      ctx.fillText(line.text, drawX, cursorY);
+    if (line.tokens.length > 0) {
+      let drawX = rect.x + padL;
+      if (line.align === 'center') {
+        drawX = rect.x + padL + Math.max(0, (contentW - line.totalWidth) / 2);
+      } else if (line.align === 'right') {
+        drawX = rect.x + rect.w - padR - line.totalWidth;
+      }
+      for (const tok of line.tokens) {
+        ctx.font = tok.font;
+        ctx.fillStyle = tok.color;
+        ctx.fillText(
+          tok.text,
+          drawX,
+          cursorY + (line.maxFontSizePx - tok.fontSizePx) * 0.72,
+        );
+        drawX += tok.width;
+      }
     }
     cursorY += line.lineHeightPx;
   }
@@ -832,14 +890,42 @@ async function renderNodeList(
         const cells = getDirectChildren(rows[rIdx], 'tc');
         let cx = rect.x;
         for (let cIdx = 0; cIdx < cells.length; cIdx++) {
-          const cw = colWidths[cIdx] ?? rect.w / Math.max(1, cells.length);
+          const baseCw = colWidths[cIdx] ?? rect.w / Math.max(1, cells.length);
           const cell = cells[cIdx];
+          if (
+            cell.getAttribute('hMerge') === '1' ||
+            cell.getAttribute('vMerge') === '1'
+          ) {
+            cx += baseCw;
+            continue;
+          }
+
+          const cSpan = Math.max(1, Number(cell.getAttribute('gridSpan') || 1));
+          const spanW =
+            cSpan > 1
+              ? colWidths.slice(cIdx, cIdx + cSpan).reduce((a, b) => a + b, 0) || baseCw
+              : baseCw;
+
+          let rSpan = 1;
+          while (rIdx + rSpan < rows.length) {
+            const belowCell = getDirectChildren(rows[rIdx + rSpan], 'tc')[cIdx];
+            if (belowCell && belowCell.getAttribute('vMerge') === '1') {
+              rSpan++;
+            } else {
+              break;
+            }
+          }
+          const spanH =
+            rSpan > 1
+              ? rowHeights.slice(rIdx, rIdx + rSpan).reduce((a, b) => a + b, 0) || rh
+              : rh;
+
           const tcPr = getDirectChild(cell, 'tcPr');
           const cellFill = parseColorFromFill(tcPr, theme);
           drawShapeGeometry(
             ctx,
             'rect',
-            { x: cx, y: cy, w: cw, h: rh },
+            { x: cx, y: cy, w: spanW, h: spanH },
             cellFill || '#FFFFFF',
             null,
             '#9CA3AF',
@@ -851,16 +937,76 @@ async function renderNodeList(
           renderTextBody(
             ctx,
             txBody,
-            { x: cx, y: cy, w: cw, h: rh },
+            { x: cx, y: cy, w: spanW, h: spanH },
             ptToPx,
             theme,
             cellTextColor,
             13,
           );
-          cx += cw;
+          cx += baseCw;
         }
         cy += rh;
       }
+    } else if (node.localName === 'cxnSp') {
+      const spPr = getDirectChild(node, 'spPr');
+      const xfrm = spPr ? getDirectChild(spPr, 'xfrm') : null;
+      const off = xfrm ? getDirectChild(xfrm, 'off') : null;
+      const ext = xfrm ? getDirectChild(xfrm, 'ext') : null;
+      if (!off || !ext) continue;
+
+      const rx = Number(off.getAttribute('x') || 0) * scaleX + offsetX;
+      const ry = Number(off.getAttribute('y') || 0) * scaleY + offsetY;
+      const rw = Number(ext.getAttribute('cx') || 0) * scaleX;
+      const rh = Number(ext.getAttribute('cy') || 0) * scaleY;
+      const flipH = xfrm?.getAttribute('flipH') === '1';
+      const flipV = xfrm?.getAttribute('flipV') === '1';
+
+      const ln = spPr ? getDirectChild(spPr, 'ln') : null;
+      const styleEl = getDirectChild(node, 'style');
+      const styleLnColor =
+        styleEl && getDirectChild(styleEl, 'lnRef')
+          ? resolveColorNode(getDirectChild(styleEl, 'lnRef'), theme)
+          : null;
+      const strokeColor =
+        (ln && !getDirectChild(ln, 'noFill') ? parseColorFromFill(ln, theme) : null) ||
+        styleLnColor ||
+        slideTextFallback;
+      const strokeW = ln?.getAttribute('w')
+        ? Math.max(1, (Number(ln.getAttribute('w')) / EMU_PER_INCH) * 72 * ptToPx)
+        : 1.5;
+
+      const x1 = flipH ? rx + rw : rx;
+      const y1 = flipV ? ry + rh : ry;
+      const x2 = flipH ? rx : rx + rw;
+      const y2 = flipV ? ry : ry + rh;
+
+      ctx.save();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = strokeW;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const tailEnd = ln ? getDirectChild(ln, 'tailEnd') : null;
+      if (tailEnd && tailEnd.getAttribute('type') && tailEnd.getAttribute('type') !== 'none') {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const headLen = Math.max(8, strokeW * 4);
+        ctx.fillStyle = strokeColor;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(
+          x2 - headLen * Math.cos(ang - Math.PI / 6),
+          y2 - headLen * Math.sin(ang - Math.PI / 6),
+        );
+        ctx.lineTo(
+          x2 - headLen * Math.cos(ang + Math.PI / 6),
+          y2 - headLen * Math.sin(ang + Math.PI / 6),
+        );
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 }
@@ -1271,7 +1417,7 @@ export interface PptxEditableRun {
 }
 
 export interface PptxEditableParagraph {
-  align: 'left' | 'center' | 'right';
+  align: 'left' | 'center' | 'right' | 'justify';
   hasBullet: boolean;
   runs: PptxEditableRun[];
 }
@@ -1292,6 +1438,9 @@ export interface PptxEditableShape {
 }
 
 export interface PptxEditableTableCell {
+  colIdx: number;
+  colSpan: number;
+  rowSpan: number;
   fillHex: string | null;
   paragraphs: PptxEditableParagraph[];
 }
@@ -1323,7 +1472,8 @@ function extractParagraphsFromTxBody(
   theme: ThemeColors,
   fallbackTextColor: string,
   defaultFontPt: number,
-  defaultAlign: 'left' | 'center' | 'right',
+  defaultAlign: 'left' | 'center' | 'right' | 'justify',
+  defaultBold = false,
 ): PptxEditableParagraph[] {
   if (!txBody) return [];
   const pNodes = getDirectChildren(txBody, 'p');
@@ -1332,14 +1482,16 @@ function extractParagraphsFromTxBody(
   for (const p of pNodes) {
     const pPr = getDirectChild(p, 'pPr');
     const algn = pPr?.getAttribute('algn');
-    const align: 'left' | 'center' | 'right' =
+    const align: 'left' | 'center' | 'right' | 'justify' =
       algn === 'ctr'
         ? 'center'
         : algn === 'r'
           ? 'right'
-          : algn === 'l'
-            ? 'left'
-            : defaultAlign;
+          : algn === 'just'
+            ? 'justify'
+            : algn === 'l'
+              ? 'left'
+              : defaultAlign;
 
     const buChar = pPr ? getDirectChild(pPr, 'buChar')?.getAttribute('char') : null;
     const buAuto = pPr ? getDirectChild(pPr, 'buAutoNum') : null;
@@ -1351,12 +1503,13 @@ function extractParagraphsFromTxBody(
         const tEl = getDirectChild(child, 't');
         const txt = tEl?.textContent || '';
         if (!txt) continue;
-        const rPr =
-          getDirectChild(child, 'rPr') || (pPr ? getDirectChild(pPr, 'defRPr') : null);
-        const szAttr = rPr?.getAttribute('sz');
+        const defRPr = pPr ? getDirectChild(pPr, 'defRPr') : null;
+        const rPr = getDirectChild(child, 'rPr') || defRPr;
+        const szAttr = rPr?.getAttribute('sz') || defRPr?.getAttribute('sz');
         const fontSizePt = szAttr ? Math.max(7, Number(szAttr) / 100) : defaultFontPt;
-        const bold = rPr?.getAttribute('b') === '1';
-        const italic = rPr?.getAttribute('i') === '1';
+        const bAttr = rPr?.getAttribute('b') ?? defRPr?.getAttribute('b');
+        const bold = bAttr !== null ? bAttr === '1' : defaultBold;
+        const italic = (rPr?.getAttribute('i') ?? defRPr?.getAttribute('i')) === '1';
         const latin = rPr ? getDirectChild(rPr, 'latin') : null;
         const fontFamily = latin?.getAttribute('typeface') || 'Calibri';
         const colorHex = (parseColorFromFill(rPr, theme) || fallbackTextColor).replace('#', '');
@@ -1504,6 +1657,7 @@ function collectSceneNodes(
         textFallback,
         defaultPt,
         phTpl?.defaultAlign || (ph?.type === 'ctrTitle' ? 'center' : 'left'),
+        Boolean(phTpl?.defaultBold),
       );
       if (!paragraphs.length) continue;
 
@@ -1587,7 +1741,25 @@ function collectSceneNodes(
       const totalRowH = rowHeightsRaw.reduce((a, b) => a + b, 0) || 1;
       const rows = trNodes.map((tr, rIdx) => {
         const heightEmu = Math.round((rowHeightsRaw[rIdx] / totalRowH) * hEmu);
-        const cells = getDirectChildren(tr, 'tc').map((tc) => {
+        const tcNodes = getDirectChildren(tr, 'tc');
+        const cells: PptxEditableTableCell[] = [];
+        tcNodes.forEach((tc, cIdx) => {
+          if (
+            tc.getAttribute('hMerge') === '1' ||
+            tc.getAttribute('vMerge') === '1'
+          ) {
+            return;
+          }
+          const colSpan = Math.max(1, Number(tc.getAttribute('gridSpan') || 1));
+          let rowSpan = 1;
+          while (rIdx + rowSpan < trNodes.length) {
+            const belowTc = getDirectChildren(trNodes[rIdx + rowSpan], 'tc')[cIdx];
+            if (belowTc && belowTc.getAttribute('vMerge') === '1') {
+              rowSpan++;
+            } else {
+              break;
+            }
+          }
           const tcPr = getDirectChild(tc, 'tcPr');
           const fillColor = parseColorFromFill(tcPr, theme);
           const cellFallback = fillColor && isDarkHex(fillColor) ? '#FFFFFF' : '#111827';
@@ -1598,10 +1770,13 @@ function collectSceneNodes(
             12,
             'left',
           );
-          return {
+          cells.push({
+            colIdx: cIdx,
+            colSpan,
+            rowSpan,
             fillHex: fillColor ? fillColor.replace('#', '') : null,
             paragraphs,
-          };
+          });
         });
         return { heightEmu, cells };
       });

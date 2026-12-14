@@ -37,6 +37,9 @@ interface PdfTextSeg {
   baselinePt: number;
   fontPt: number;
   bold: boolean;
+  explicitBold?: boolean;
+  fontKey?: string;
+  boldScore?: number;
   italic: boolean;
   fontFamily: string;
   colorHex: string;
@@ -358,11 +361,19 @@ function extractPdfVectorOps(
       }
     } else if (fn === OPS.constructPath && Array.isArray(args) && args.length >= 2) {
       const subOp = args[0] as number;
-      const dataArr = args[1] as number[][] | undefined;
-      const opsSeq = Array.isArray(dataArr) && Array.isArray(dataArr[0]) ? dataArr[0] : [];
-      if (!opsSeq.length) continue;
+      const dataArr = args[1] as ArrayLike<ArrayLike<number>> | undefined;
+      const rawSeq = dataArr && dataArr.length > 0 ? dataArr[0] : undefined;
+      const opsSeq = rawSeq && typeof rawSeq.length === 'number' ? rawSeq : null;
+      if (!opsSeq || opsSeq.length === 0) continue;
 
       const isFillOnly = subOp === OPS.fill || subOp === OPS.eoFill;
+      const isStroke =
+        subOp === OPS.stroke ||
+        subOp === OPS.closeStroke ||
+        subOp === OPS.fillStroke ||
+        subOp === OPS.eoFillStroke ||
+        subOp === OPS.closeFillStroke ||
+        subOp === OPS.closeEOFillStroke;
       let curX = 0;
       let curY = 0;
       let startX = 0;
@@ -381,9 +392,9 @@ function extractPdfVectorOps(
           const h = maxY - minY;
           if (isFillOnly) {
             // Thin filled rect acts as a rule line
-            if (h <= 4 * scaleFactor && w >= 24 * scaleFactor) {
+            if (h <= 4.5 * scaleFactor && w >= 24 * scaleFactor) {
               pushRuleLine(minX, (minY + maxY) / 2, maxX, (minY + maxY) / 2, h);
-            } else if (w <= 4 * scaleFactor && h >= 14 * scaleFactor) {
+            } else if (w <= 4.5 * scaleFactor && h >= 14 * scaleFactor) {
               pushRuleLine((minX + maxX) / 2, minY, (minX + maxX) / 2, maxY, w);
             }
           }
@@ -403,7 +414,7 @@ function extractPdfVectorOps(
           polyPts.push([curX, curY]);
         } else if (dOp === DRAW_OP_LINE_TO) {
           const pt = applyMatrix([opsSeq[k++], opsSeq[k++]], ctm);
-          if (!isFillOnly) {
+          if (isStroke || !isFillOnly) {
             pushRuleLine(curX, curY, pt[0], pt[1]);
           }
           curX = pt[0];
@@ -422,7 +433,7 @@ function extractPdfVectorOps(
           curY = pt[1];
           polyPts = [];
         } else if (dOp === DRAW_OP_CLOSE_PATH) {
-          if (!isFillOnly) {
+          if (isStroke || !isFillOnly) {
             pushRuleLine(curX, curY, startX, startY);
           }
           flushPolyAsRectOrLines();
@@ -456,7 +467,7 @@ function detectCanvasRuleLines(
     const g = data[idx + 1];
     const b = data[idx + 2];
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    return lum < 165;
+    return lum < 204;
   };
 
   // Horizontal scan
@@ -470,7 +481,7 @@ function detectCanvasRuleLines(
         gap = 0;
       } else if (runStart !== -1) {
         gap++;
-        if (gap > 2) {
+        if (gap > 3) {
           const runEnd = x - gap;
           if (runEnd - runStart + 1 >= minHorizPx) {
             rawHoriz.push({ y, x0: runStart, x1: runEnd });
@@ -540,7 +551,7 @@ function detectCanvasRuleLines(
         gap = 0;
       } else if (runStart !== -1) {
         gap++;
-        if (gap > 2) {
+        if (gap > 3) {
           const runEnd = y - gap;
           if (runEnd - runStart + 1 >= minVertPx) {
             rawVert.push({ x, y0: runStart, y1: runEnd });
@@ -619,6 +630,9 @@ function mergeRuleLines(allLines: RuleLine[]): RuleLine[] {
       existing.x1Pt = Math.max(existing.x1Pt, l.x1Pt);
       existing.y0Pt = (existing.y0Pt + l.y0Pt) / 2;
       existing.y1Pt = existing.y0Pt;
+      if (existing.colorHex === '000000' && l.colorHex !== '000000') {
+        existing.colorHex = l.colorHex;
+      }
     } else {
       out.push({ ...l });
     }
@@ -637,6 +651,9 @@ function mergeRuleLines(allLines: RuleLine[]): RuleLine[] {
       existing.y1Pt = Math.max(existing.y1Pt, l.y1Pt);
       existing.x0Pt = (existing.x0Pt + l.x0Pt) / 2;
       existing.x1Pt = existing.x0Pt;
+      if (existing.colorHex === '000000' && l.colorHex !== '000000') {
+        existing.colorHex = l.colorHex;
+      }
     } else {
       out.push({ ...l });
     }
@@ -928,9 +945,15 @@ async function recognizeSegmentsViaOcr(
   regionPx?: { x0: number; y0: number; w: number; h: number },
   maskLogos?: CroppedGraphic[],
   psmMode?: PSM,
-): Promise<{ segments: PdfTextSeg[]; avgConfidence: number }> {
-  const upscale = regionPx && regionPx.w < 900 ? 2 : 1;
-  const extraPadPx = psmMode ? 12 : 0;
+  options?: {
+    upscale?: number;
+    minConfidence?: number;
+    pageBoldCutoff?: number;
+  },
+): Promise<{ segments: PdfTextSeg[]; avgConfidence: number; boldCutoff: number }> {
+  const upscale = options?.upscale ?? (regionPx && regionPx.w < 900 ? 2.4 : 1);
+  const minConf = options?.minConfidence ?? 28;
+  const extraPadPx = psmMode ? 14 : 0;
   const ocrCanvas = createCleanedOcrCanvas(
     origData,
     canvasW,
@@ -971,7 +994,10 @@ async function recognizeSegmentsViaOcr(
     for (const para of block.paragraphs || []) {
       for (const line of para.lines || []) {
         const lineH = Math.max(8, (line.bbox.y1 - line.bbox.y0) / upscale);
-        const lineFontPt = Math.max(7.5, Math.min(44, (lineH / scaleFactor) * 0.78));
+        const lineText = (line.words || []).map((lw) => lw.text || '').join(' ');
+        const hasDescender = /[gjpqy,;_()[\]{}]/.test(lineText);
+        const estFontPt = (lineH / scaleFactor) / (hasDescender ? 0.94 : 0.74);
+        const lineFontPt = Math.max(8, Math.min(40, estFontPt));
         const lineBasePx =
           offsetY +
           ((line.baseline?.y0 && line.baseline?.y1
@@ -982,7 +1008,6 @@ async function recognizeSegmentsViaOcr(
         for (const w of line.words || []) {
           const clean = (w.text || '').trim();
           if (!clean) continue;
-          if (w.confidence < 35) continue;
           // Drop single stray pipe/underscore noise along borders
           if (/^[|_~`]+$/.test(clean)) continue;
 
@@ -992,13 +1017,18 @@ async function recognizeSegmentsViaOcr(
           const y1Px = offsetY + w.bbox.y1 / upscale;
           if (x1Px <= x0Px + 1 || y1Px <= y0Px + 1) continue;
 
-          const colorHex = sampleInkColorHex(origData, canvasW, canvasH, {
+          const boldScore = estimateWordBoldness(origData, canvasW, canvasH, {
             x0: x0Px,
             y0: y0Px,
             x1: x1Px,
             y1: y1Px,
           });
-          const boldScore = estimateWordBoldness(origData, canvasW, canvasH, {
+          const isShortSymbolOrNum =
+            clean.length <= 4 && /[A-Za-z0-9%./-]/.test(clean) && boldScore >= 0.04;
+          const reqConf = isShortSymbolOrNum ? Math.min(minConf, 12) : minConf;
+          if (w.confidence < reqConf) continue;
+
+          const colorHex = sampleInkColorHex(origData, canvasW, canvasH, {
             x0: x0Px,
             y0: y0Px,
             x1: x1Px,
@@ -1023,13 +1053,21 @@ async function recognizeSegmentsViaOcr(
   }
 
   if (!rawWords.length) {
-    return { segments: [], avgConfidence: 0 };
+    return { segments: [], avgConfidence: 0, boldCutoff: options?.pageBoldCutoff ?? 0.3 };
   }
 
-  // Median boldness threshold to cleanly detect bold headings & labels on scanned pages
-  const sortedScores = [...rawWords].map((w) => w.boldScore).sort((a, b) => a - b);
-  const medianBold = sortedScores[Math.floor(sortedScores.length * 0.5)] || 0.25;
-  const boldCutoff = Math.max(0.32, medianBold * 1.24);
+  // Lower-quartile vs upper-quartile boldness cutoff so bold-heavy cover pages never invert bold classification
+  let boldCutoff = options?.pageBoldCutoff ?? 0.3;
+  if (!options?.pageBoldCutoff) {
+    const sortedScores = [...rawWords].map((w) => w.boldScore).sort((a, b) => a - b);
+    const p20 = sortedScores[Math.floor(sortedScores.length * 0.2)] ?? 0.18;
+    const p80 = sortedScores[Math.floor(sortedScores.length * 0.8)] ?? 0.34;
+    const spread = p80 - p20;
+    boldCutoff =
+      spread >= 0.05
+        ? Math.max(0.24, Math.min(0.42, p20 + spread * 0.48))
+        : Math.max(0.32, p20 * 1.24);
+  }
 
   const avgConfidence =
     rawWords.reduce((s, w) => s + w.conf, 0) / rawWords.length;
@@ -1047,9 +1085,10 @@ async function recognizeSegmentsViaOcr(
     fontFamily: 'Times New Roman',
     colorHex: w.colorHex,
     fromOcr: true,
+    boldScore: w.boldScore,
   }));
 
-  return { segments, avgConfidence };
+  return { segments, avgConfidence, boldCutoff };
 }
 
 function clusterSortedValues(vals: number[], tolerance = 5): number[] {
@@ -1107,37 +1146,74 @@ function sampleCellFillHex(
 }
 
 function buildTextRunsFromSegs(segs: PdfTextSeg[]): TextRun[] {
-  const runs: TextRun[] = [];
   const ordered = [...segs].sort((a, b) => a.xPt - b.xPt);
+  if (!ordered.length) return [];
+
+  const merged: {
+    text: string;
+    bold: boolean;
+    italic: boolean;
+    sizeHalfPt: number;
+    fontFamily: string;
+    colorHex: string;
+  }[] = [];
 
   for (let i = 0; i < ordered.length; i++) {
     const seg = ordered[i];
-    if (i > 0) {
-      const prev = ordered[i - 1];
-      const gapPt = seg.xPt - (prev.xPt + prev.wPt);
-      if (gapPt > seg.fontPt * 0.14 && !prev.str.endsWith(' ') && !seg.str.startsWith(' ')) {
-        runs.push(
-          new TextRun({
-            text: ' ',
-            size: Math.max(14, Math.round(seg.fontPt * 2)),
-            font: seg.fontFamily,
-            color: seg.colorHex,
-          }),
-        );
+    const sizeHalfPt = Math.max(14, Math.round(seg.fontPt * 2));
+    const prev = i > 0 ? ordered[i - 1] : null;
+    const gapPt = prev ? seg.xPt - (prev.xPt + prev.wPt) : 0;
+    const needSpace =
+      Boolean(prev) &&
+      gapPt > seg.fontPt * 0.14 &&
+      !prev!.str.endsWith(' ') &&
+      !seg.str.startsWith(' ');
+
+    const last = merged[merged.length - 1];
+    if (
+      last &&
+      last.bold === seg.bold &&
+      last.italic === seg.italic &&
+      last.sizeHalfPt === sizeHalfPt &&
+      last.fontFamily === seg.fontFamily &&
+      last.colorHex === seg.colorHex
+    ) {
+      last.text += (needSpace ? ' ' : '') + seg.str;
+    } else {
+      if (needSpace && last) {
+        last.text += ' ';
+      } else if (needSpace && !last) {
+        merged.push({
+          text: ' ',
+          bold: seg.bold,
+          italic: seg.italic,
+          sizeHalfPt,
+          fontFamily: seg.fontFamily,
+          colorHex: seg.colorHex,
+        });
       }
-    }
-    runs.push(
-      new TextRun({
+      merged.push({
         text: seg.str,
         bold: seg.bold,
-        italics: seg.italic,
-        size: Math.max(14, Math.round(seg.fontPt * 2)),
-        font: seg.fontFamily,
-        color: seg.colorHex,
-      }),
-    );
+        italic: seg.italic,
+        sizeHalfPt,
+        fontFamily: seg.fontFamily,
+        colorHex: seg.colorHex,
+      });
+    }
   }
-  return runs;
+
+  return merged.map(
+    (m) =>
+      new TextRun({
+        text: m.text,
+        bold: m.bold,
+        italics: m.italic,
+        size: m.sizeHalfPt,
+        font: m.fontFamily,
+        color: m.colorHex,
+      }),
+  );
 }
 
 function buildRowsFromSegments(segs: PdfTextSeg[]): RowLine[] {
@@ -1190,7 +1266,7 @@ function buildRowsFromSegments(segs: PdfTextSeg[]): RowLine[] {
       }
       const prev = cur[cur.length - 1];
       const gap = seg.xPt - (prev.xPt + prev.wPt);
-      const maxWordGap = Math.max(14, Math.max(prev.fontPt, seg.fontPt) * 1.85);
+      const maxWordGap = Math.max(24, Math.max(prev.fontPt, seg.fontPt) * 2.55);
       if (gap > maxWordGap) {
         flushSpan();
       }
@@ -1207,19 +1283,27 @@ function buildRowsFromSegments(segs: PdfTextSeg[]): RowLine[] {
   });
 }
 
+interface TableCellPreviewPara {
+  align: 'left' | 'center' | 'right';
+  beforePt: number;
+  segs: PdfTextSeg[];
+}
+
 function buildParagraphsInsideBox(
   segs: PdfTextSeg[],
   boxX0Pt: number,
   boxX1Pt: number,
-): { paragraphs: Paragraph[]; plainText: string } {
+): { paragraphs: Paragraph[]; plainText: string; previewParas: TableCellPreviewPara[] } {
   if (!segs.length) {
-    return { paragraphs: [new Paragraph({ children: [] })], plainText: '' };
+    return { paragraphs: [new Paragraph({ children: [] })], plainText: '', previewParas: [] };
   }
   const rows = buildRowsFromSegments(segs);
   const boxW = Math.max(10, boxX1Pt - boxX0Pt);
+  const maxTabDxa = Math.max(200, Math.round((boxW - 4) * DXA_PER_POINT));
   const boxCenter = (boxX0Pt + boxX1Pt) / 2;
   const paragraphs: Paragraph[] = [];
   const textLines: string[] = [];
+  const previewParas: TableCellPreviewPara[] = [];
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -1229,13 +1313,17 @@ function buildParagraphsInsideBox(
       const sp = row.spans[0];
       const spCenter = sp.xPt + sp.wPt / 2;
       const isCentered =
-        Math.abs(spCenter - boxCenter) <= Math.max(7, boxW * 0.08) &&
-        sp.wPt < boxW * 0.82 &&
-        sp.xPt - boxX0Pt > 6;
+        sp.wPt < boxW * 0.96 &&
+        Math.abs(spCenter - boxCenter) <= Math.max(7, boxW * 0.12);
       const isRight =
         !isCentered &&
         Math.abs(sp.xPt + sp.wPt - boxX1Pt) <= 8 &&
         sp.xPt - boxX0Pt > boxW * 0.35;
+      const align: 'left' | 'center' | 'right' = isCentered
+        ? 'center'
+        : isRight
+          ? 'right'
+          : 'left';
 
       paragraphs.push(
         new Paragraph({
@@ -1247,16 +1335,24 @@ function buildParagraphsInsideBox(
           spacing: {
             before: Math.round(Math.min(10, gapBeforePt) * DXA_PER_POINT),
             after: 20,
-            line: Math.max(200, Math.round(row.fontPt * 23)),
+            line: 252,
           },
           children: buildTextRunsFromSegs(sp.runs),
         }),
       );
+      previewParas.push({
+        align,
+        beforePt: Math.min(10, gapBeforePt),
+        segs: sp.runs,
+      });
       textLines.push(sp.text);
     } else {
       const tabStops = row.spans.slice(1).map((sp) => ({
         type: TabStopType.LEFT,
-        position: Math.max(120, Math.round((sp.xPt - boxX0Pt - 4) * DXA_PER_POINT)),
+        position: Math.min(
+          maxTabDxa,
+          Math.max(120, Math.round((sp.xPt - boxX0Pt - 4) * DXA_PER_POINT)),
+        ),
       }));
       const children: TextRun[] = [];
       row.spans.forEach((sp, idx) => {
@@ -1269,26 +1365,109 @@ function buildParagraphsInsideBox(
           spacing: {
             before: Math.round(Math.min(10, gapBeforePt) * DXA_PER_POINT),
             after: 20,
-            line: Math.max(200, Math.round(row.fontPt * 23)),
+            line: 252,
           },
           children,
         }),
       );
+      previewParas.push({
+        align: 'left',
+        beforePt: Math.min(10, gapBeforePt),
+        segs: row.spans.flatMap((s) => s.runs),
+      });
       textLines.push(row.spans.map((s) => s.text).join('  |  '));
     }
   }
 
-  return { paragraphs, plainText: textLines.join('\n') };
+  return { paragraphs, plainText: textLines.join('\n'), previewParas };
 }
 
-function detectAndExtractTables(
+interface TablePreviewMeta {
+  x0Pt: number;
+  y0Pt: number;
+  x1Pt: number;
+  y1Pt: number;
+  colWidthsPt: number[];
+  rows: {
+    cells: {
+      colSpan: number;
+      rowSpan: number;
+      fillHex?: string;
+      text: string;
+      paras: TableCellPreviewPara[];
+      borders: { top: boolean; bottom: boolean; left: boolean; right: boolean };
+    }[];
+  }[];
+}
+
+function countCellInteriorDarkInk(
+  origData: Uint8ClampedArray,
+  canvasW: number,
+  canvasH: number,
+  scaleFactor: number,
+  cellX0Pt: number,
+  cellY0Pt: number,
+  cellX1Pt: number,
+  cellY1Pt: number,
+  existingSegs: PdfTextSeg[],
+): { totalDark: number; uncoveredDark: number } {
+  const padPx = Math.max(3, Math.ceil(3.2 * scaleFactor));
+  const x0 = Math.max(0, Math.floor(cellX0Pt * scaleFactor) + padPx);
+  const y0 = Math.max(0, Math.floor(cellY0Pt * scaleFactor) + padPx);
+  const x1 = Math.min(canvasW - 1, Math.ceil(cellX1Pt * scaleFactor) - padPx);
+  const y1 = Math.min(canvasH - 1, Math.ceil(cellY1Pt * scaleFactor) - padPx);
+  if (x1 <= x0 + 2 || y1 <= y0 + 2) return { totalDark: 0, uncoveredDark: 0 };
+
+  const segBoxesPx = existingSegs.map((s) => ({
+    x0: (s.xPt - 2.5) * scaleFactor,
+    y0: (s.yTopPt - 2.5) * scaleFactor,
+    x1: (s.xPt + s.wPt + 2.5) * scaleFactor,
+    y1: (s.yTopPt + s.hPt + 2.5) * scaleFactor,
+  }));
+
+  let totalDark = 0;
+  let uncoveredDark = 0;
+  const stepX = Math.max(1, Math.floor((x1 - x0) / 90));
+  const stepY = Math.max(1, Math.floor((y1 - y0) / 60));
+
+  for (let y = y0; y <= y1; y += stepY) {
+    for (let x = x0; x <= x1; x += stepX) {
+      const idx = (y * canvasW + x) * 4;
+      const lum =
+        0.299 * origData[idx] +
+        0.587 * origData[idx + 1] +
+        0.114 * origData[idx + 2];
+      if (lum < 200) {
+        totalDark++;
+        const covered = segBoxesPx.some(
+          (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1,
+        );
+        if (!covered) uncoveredDark++;
+      }
+    }
+  }
+  return { totalDark, uncoveredDark };
+}
+
+async function detectAndExtractTables(
   ruleLines: RuleLine[],
   allSegments: PdfTextSeg[],
   origData: Uint8ClampedArray,
   canvasW: number,
   canvasH: number,
   scaleFactor: number,
-): { tables: DetectedTable[]; remainingSegments: PdfTextSeg[]; tableBoxes: { x0Pt: number; y0Pt: number; x1Pt: number; y1Pt: number }[] } {
+  maxContentWidthPt: number,
+  refineCellOcr?: (
+    boxPx: { x0: number; y0: number; w: number; h: number },
+    cellHpt: number,
+  ) => Promise<PdfTextSeg[]>,
+): Promise<{
+  tables: DetectedTable[];
+  tableMetas: Map<DetectedTable, TablePreviewMeta>;
+  remainingSegments: PdfTextSeg[];
+  tableBoxes: { x0Pt: number; y0Pt: number; x1Pt: number; y1Pt: number }[];
+  addedCellSegments: PdfTextSeg[];
+}> {
   const horiz = ruleLines.filter((l) => l.orientation === 'h');
   const vert = ruleLines.filter((l) => l.orientation === 'v');
 
@@ -1332,7 +1511,9 @@ function detectAndExtractTables(
   }
 
   const tables: DetectedTable[] = [];
+  const tableMetas = new Map<DetectedTable, TablePreviewMeta>();
   const consumedSegSet = new Set<PdfTextSeg>();
+  const addedCellSegments: PdfTextSeg[] = [];
   const tableBoxes: { x0Pt: number; y0Pt: number; x1Pt: number; y1Pt: number }[] = [];
 
   for (const cluster of clusters) {
@@ -1364,8 +1545,19 @@ function detectAndExtractTables(
       return cx >= x0Pt - 4 && cx <= x1Pt + 4 && cy >= y0Pt - 4 && cy <= y1Pt + 4;
     });
 
-    // Skip empty decorative page frame boxes with zero table rows/text
-    if (!segsInBox.length) continue;
+    // Check interior ink across grid if OCR missed whole sparse table
+    const gridInk = countCellInteriorDarkInk(
+      origData,
+      canvasW,
+      canvasH,
+      scaleFactor,
+      x0Pt,
+      y0Pt,
+      x1Pt,
+      y1Pt,
+      segsInBox,
+    );
+    if (!segsInBox.length && (!refineCellOcr || gridInk.totalDark < 12)) continue;
     // If there is only 1 giant cell (border frame around entire page!), do not trap entire page as a 1x1 Table!
     if (rowYs.length === 2 && colXs.length === 2 && y1Pt - y0Pt > 350) continue;
 
@@ -1396,11 +1588,20 @@ function detectAndExtractTables(
       });
     };
 
-    const colWidthsDxa = [];
+    const colWidthsDxa: number[] = [];
     for (let c = 0; c < numCols; c++) {
       colWidthsDxa.push(Math.max(240, Math.round((colXs[c + 1] - colXs[c]) * DXA_PER_POINT)));
     }
-    const totalWidthDxa = colWidthsDxa.reduce((a, b) => a + b, 0);
+    let totalWidthDxa = colWidthsDxa.reduce((a, b) => a + b, 0);
+    const maxTableWidthDxa = Math.round(Math.max(2400, maxContentWidthPt * DXA_PER_POINT));
+    if (totalWidthDxa > maxTableWidthDxa) {
+      const ratio = maxTableWidthDxa / totalWidthDxa;
+      for (let c = 0; c < colWidthsDxa.length; c++) {
+        colWidthsDxa[c] = Math.max(240, Math.floor(colWidthsDxa[c] * ratio));
+      }
+      totalWidthDxa = colWidthsDxa.reduce((a, b) => a + b, 0);
+    }
+    const colWidthsPt = colWidthsDxa.map((d) => d / DXA_PER_POINT);
 
     const borderColor = cHoriz[0]?.colorHex || '000000';
     const borderSize = Math.max(4, Math.round((cHoriz[0]?.thicknessPt || 0.75) * 6));
@@ -1412,10 +1613,12 @@ function detectAndExtractTables(
     );
     const tableRows: TableRow[] = [];
     const tableTextRows: string[] = [];
+    const metaRows: TablePreviewMeta['rows'] = [];
 
     for (let r = 0; r < numRows; r++) {
       const rowCells: TableCell[] = [];
       const rowTextParts: string[] = [];
+      const metaCells: TablePreviewMeta['rows'][number]['cells'] = [];
       const rowHeightDxa = Math.max(
         260,
         Math.round((rowYs[r + 1] - rowYs[r]) * DXA_PER_POINT),
@@ -1453,14 +1656,45 @@ function detectAndExtractTables(
         const cellY0 = rowYs[r];
         const cellY1 = rowYs[r + rSpan];
 
-        const cellSegs = segsInBox.filter((s) => {
+        let cellSegs = segsInBox.filter((s) => {
           const cx = s.xPt + s.wPt / 2;
           const cy = s.baselinePt - s.fontPt * 0.3;
           return cx >= cellX0 - 3 && cx <= cellX1 + 3 && cy >= cellY0 - 3 && cy <= cellY1 + 3;
         });
         cellSegs.forEach((s) => consumedSegSet.add(s));
 
-        const { paragraphs, plainText } = buildParagraphsInsideBox(
+        // Cell-by-cell OCR refinement when a cell on a rasterized/OCR page lost tokens or missed sparse marks/headers
+        if (refineCellOcr) {
+          const ink = countCellInteriorDarkInk(
+            origData,
+            canvasW,
+            canvasH,
+            scaleFactor,
+            cellX0,
+            cellY0,
+            cellX1,
+            cellY1,
+            cellSegs,
+          );
+          if (ink.totalDark >= 5 && (cellSegs.length === 0 || ink.uncoveredDark >= 8)) {
+            const cropX0 = (cellX0 + 1.8) * scaleFactor;
+            const cropY0 = (cellY0 + 1.8) * scaleFactor;
+            const cropW = Math.max(8, (cellX1 - cellX0 - 3.6) * scaleFactor);
+            const cropH = Math.max(8, (cellY1 - cellY0 - 3.6) * scaleFactor);
+            const cellOcrSegs = await refineCellOcr(
+              { x0: cropX0, y0: cropY0, w: cropW, h: cropH },
+              cellY1 - cellY0,
+            );
+            const oldTextLen = cellSegs.map((s) => s.str.trim()).join('').length;
+            const newTextLen = cellOcrSegs.map((s) => s.str.trim()).join('').length;
+            if (cellOcrSegs.length > 0 && (cellSegs.length === 0 || newTextLen > oldTextLen)) {
+              cellSegs = cellOcrSegs;
+              addedCellSegments.push(...cellOcrSegs);
+            }
+          }
+        }
+
+        const { paragraphs, plainText, previewParas } = buildParagraphsInsideBox(
           cellSegs,
           cellX0,
           cellX1,
@@ -1482,6 +1716,15 @@ function detectAndExtractTables(
         const cellWidthDxa = colWidthsDxa
           .slice(c, c + cSpan)
           .reduce((a, b) => a + b, 0);
+
+        metaCells.push({
+          colSpan: cSpan,
+          rowSpan: rSpan,
+          fillHex,
+          text: plainText,
+          paras: previewParas,
+          borders: { top: hasTop, bottom: hasBottom, left: hasLeft, right: hasRight },
+        });
 
         rowCells.push(
           new TableCell({
@@ -1505,6 +1748,7 @@ function detectAndExtractTables(
       }
 
       if (rowTextParts.length) tableTextRows.push(rowTextParts.join(' | '));
+      metaRows.push({ cells: metaCells });
       tableRows.push(
         new TableRow({
           height: { value: rowHeightDxa, rule: HeightRule.ATLEAST },
@@ -1513,8 +1757,7 @@ function detectAndExtractTables(
       );
     }
 
-    // Center table if positioned near page center, otherwise indent from left edge
-    tables.push({
+    const detTable: DetectedTable = {
       x0Pt,
       y0Pt,
       x1Pt,
@@ -1526,12 +1769,14 @@ function detectAndExtractTables(
         rows: tableRows,
       }),
       plainTextSummary: tableTextRows.join('\n'),
-    });
+    };
+    tables.push(detTable);
+    tableMetas.set(detTable, { x0Pt, y0Pt, x1Pt, y1Pt, colWidthsPt, rows: metaRows });
     tableBoxes.push({ x0Pt, y0Pt, x1Pt, y1Pt });
   }
 
   const remainingSegments = allSegments.filter((s) => !consumedSegSet.has(s));
-  return { tables, remainingSegments, tableBoxes };
+  return { tables, tableMetas, remainingSegments, tableBoxes, addedCellSegments };
 }
 
 function cropGraphicDataUrl(
@@ -1757,7 +2002,7 @@ function detectNonTextGraphicsFromCanvas(
         }
       }
 
-      if (realCells < 12) continue;
+      if (realCells < 16) continue;
       const x0Px = Math.max(0, minGx * step);
       const y0Px = Math.max(0, minGy * step);
       const x1Px = Math.min(canvasW - 1, (maxGx + 1) * step);
@@ -1766,17 +2011,18 @@ function detectNonTextGraphicsFromCanvas(
       const hPt = (y1Px - y0Px) / scaleFactor;
 
       if (
-        wPt < 26 ||
-        hPt < 22 ||
+        wPt < 28 ||
+        hPt < 24 ||
         wPt > pageWpt * 0.88 ||
         hPt > pageHpt * 0.65
       ) {
         continue;
       }
 
-      // Measure color saturation inside this component so monochrome missed text strips are never frozen as images
+      // Measure color saturation inside this component so monochrome missed text strips or faint shading are never frozen as images
       let inkTotal = 0;
       let colorPixels = 0;
+      let darkPixels = 0;
       for (let y = y0Px; y <= y1Px; y += 2) {
         for (let x = x0Px; x <= x1Px; x += 2) {
           const idx = (y * canvasW + x) * 4;
@@ -1785,11 +2031,16 @@ function detectNonTextGraphicsFromCanvas(
           const b = origData[idx + 2];
           if (r < 236 || g < 236 || b < 236) {
             inkTotal++;
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum < 195) darkPixels++;
             if (Math.max(r, g, b) - Math.min(r, g, b) > 26) colorPixels++;
           }
         }
       }
       const colorRatio = inkTotal > 0 ? colorPixels / inkTotal : 0;
+      const aspect = Math.max(wPt, hPt) / Math.max(1, Math.min(wPt, hPt));
+      if (darkPixels < 12 && colorPixels < 12) continue;
+      if (aspect > 11 && colorRatio < 0.15) continue;
       if (hPt < 68 && wPt > hPt * 1.25 && colorRatio < 0.08) {
         continue;
       }
@@ -1947,7 +2198,7 @@ async function recoverMissedTextBands(
         }
       }
 
-      if (realCells < 4) continue;
+      if (realCells < 3) continue;
       const x0Px = Math.max(0, minGx * step - 4);
       const y0Px = Math.max(0, minGy * step - 4);
       const x1Px = Math.min(canvasW - 1, (maxGx + 1) * step + 4);
@@ -1955,7 +2206,7 @@ async function recoverMissedTextBands(
       const wPt = (x1Px - x0Px) / scaleFactor;
       const hPt = (y1Px - y0Px) / scaleFactor;
 
-      if (hPt < 7 || hPt > 54 || wPt < 16 || wPt > pageWpt * 0.96) continue;
+      if (hPt < 6 || hPt > 60 || wPt < 4 || wPt > pageWpt * 0.96) continue;
 
       const ocr = await recognizeSegmentsViaOcr(
         worker,
@@ -1967,6 +2218,7 @@ async function recoverMissedTextBands(
         { x0: x0Px, y0: y0Px, w: x1Px - x0Px, h: y1Px - y0Px },
         lockedLogos,
         hPt <= 38 ? PSM.SINGLE_LINE : PSM.SINGLE_BLOCK,
+        { upscale: wPt < 90 ? 3 : 2.2, minConfidence: 14 },
       );
       for (const seg of ocr.segments) {
         if (/[A-Za-z0-9]/.test(seg.str)) {
@@ -1977,6 +2229,673 @@ async function recoverMissedTextBands(
   }
 
   return recovered;
+}
+
+function isReadableNativeText(segments: PdfTextSeg[]): boolean {
+  if (!segments.length) return false;
+  let totalNonSpace = 0;
+  let readableChars = 0;
+  let alnumChars = 0;
+  let invalidChars = 0;
+
+  for (const seg of segments) {
+    for (const ch of seg.str) {
+      if (/\s/.test(ch)) continue;
+      totalNonSpace++;
+      const code = ch.codePointAt(0) || 0;
+      if (
+        code === 0xfffd ||
+        (code >= 0xe000 && code <= 0xf8ff) ||
+        code < 0x20
+      ) {
+        invalidChars++;
+        continue;
+      }
+      if (/[\p{L}\p{N}]/u.test(ch)) {
+        alnumChars++;
+        readableChars++;
+      } else if (/[.,;:!?'"()\-–—/%$@#&*+=<>[\]{}|\\~`^°•·_]/u.test(ch)) {
+        readableChars++;
+      }
+    }
+  }
+
+  if (alnumChars < 12 || totalNonSpace < 20) return false;
+  if (invalidChars / totalNonSpace > 0.12) return false;
+  return readableChars / totalNonSpace >= 0.72;
+}
+
+function applyRelativeBoldInference(segments: PdfTextSeg[]): void {
+  const bodyScores = segments
+    .filter((s) => !s.explicitBold && s.fontPt >= 7.5 && s.fontPt <= 14 && (s.boldScore ?? 0) > 0)
+    .map((s) => s.boldScore as number);
+  if (bodyScores.length < 4) {
+    for (const s of segments) {
+      if (!s.explicitBold && s.fontPt >= 16) s.bold = true;
+    }
+    return;
+  }
+
+  const sortedBody = [...bodyScores].sort((a, b) => a - b);
+  const p20Body = sortedBody[Math.floor(sortedBody.length * 0.2)] ?? 0.2;
+  const p80Body = sortedBody[Math.floor(sortedBody.length * 0.8)] ?? 0.36;
+  const bodySpread = p80Body - p20Body;
+  const boldThreshold =
+    bodySpread >= 0.05
+      ? Math.max(0.25, Math.min(0.42, p20Body + bodySpread * 0.5))
+      : Math.max(0.32, p20Body * 1.25);
+
+  // Group by fontKey + rounded size so subset obfuscated fonts get consistent bolding
+  const clusterScores = new Map<string, number[]>();
+  for (const s of segments) {
+    if (s.explicitBold || !s.fontKey || (s.boldScore ?? 0) <= 0) continue;
+    const key = `${s.fontKey}::${Math.round(s.fontPt)}`;
+    const arr = clusterScores.get(key) || [];
+    arr.push(s.boldScore as number);
+    clusterScores.set(key, arr);
+  }
+
+  const boldClusterKeys = new Set<string>();
+  clusterScores.forEach((scores, key) => {
+    const sSorted = [...scores].sort((a, b) => a - b);
+    const med = sSorted[Math.floor(sSorted.length * 0.5)] || 0;
+    if (med >= boldThreshold) {
+      boldClusterKeys.add(key);
+    }
+  });
+
+  for (const s of segments) {
+    if (s.explicitBold) {
+      s.bold = true;
+      continue;
+    }
+    const key = s.fontKey ? `${s.fontKey}::${Math.round(s.fontPt)}` : '';
+    if (boldClusterKeys.has(key) || s.fontPt >= 16.5) {
+      s.bold = true;
+    }
+  }
+}
+
+function loadDataUrlImage(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+interface MergedParagraphGroup {
+  rows: RowLine[];
+  allSegs: PdfTextSeg[];
+  isCentered: boolean;
+  isRight: boolean;
+  isJustified: boolean;
+  baseLeftPt: number;
+  firstLineIndentPt: number;
+  lineSpacingRatio: number;
+  fontPt: number;
+  yTopPt: number;
+  bottomPt: number;
+  plainText: string;
+}
+
+function groupFlowRowsIntoParagraphs(
+  rows: RowLine[],
+  pageWpt: number,
+  marginLeftPt: number,
+  marginRightPt: number,
+  contentWidthPt: number,
+): MergedParagraphGroup[] {
+  const result: MergedParagraphGroup[] = [];
+  const rightEdgePt = pageWpt - marginRightPt;
+  const listMarkerRe = /^(?:[•\-*▪◦–—]|(?:\d{1,3}|[a-zA-Z])[.)]\s)/;
+
+  const isSingleCentered = (r: RowLine): boolean => {
+    if (r.spans.length !== 1) return false;
+    const sp = r.spans[0];
+    const spCenter = sp.xPt + sp.wPt / 2;
+    return (
+      Math.abs(spCenter - pageWpt / 2) <= 18 &&
+      sp.wPt < contentWidthPt * 0.85 &&
+      sp.xPt > marginLeftPt + 12
+    );
+  };
+
+  const isSingleRight = (r: RowLine): boolean => {
+    if (r.spans.length !== 1) return false;
+    const sp = r.spans[0];
+    return (
+      !isSingleCentered(r) &&
+      Math.abs(sp.xPt + sp.wPt - rightEdgePt) <= 14 &&
+      sp.xPt > marginLeftPt + contentWidthPt * 0.45
+    );
+  };
+
+  let curRows: RowLine[] = [];
+
+  const flushGroup = () => {
+    if (!curRows.length) return;
+    const first = curRows[0];
+    const yTopPt = first.yTopPt;
+    const bottomPt = curRows[curRows.length - 1].bottomPt;
+    const avgFontPt =
+      curRows.reduce((s, r) => s + r.fontPt, 0) / curRows.length;
+
+    let pitchSum = 0;
+    let pitchCount = 0;
+    for (let i = 1; i < curRows.length; i++) {
+      const pitch = curRows[i].baselinePt - curRows[i - 1].baselinePt;
+      if (pitch > avgFontPt * 0.8 && pitch < avgFontPt * 2.1) {
+        pitchSum += pitch;
+        pitchCount++;
+      }
+    }
+    const lineSpacingRatio =
+      pitchCount > 0 ? Math.min(1.5, Math.max(1.05, pitchSum / pitchCount / avgFontPt)) : 1.12;
+
+    if (curRows.length === 1) {
+      const sp = first.spans[0];
+      const centered = isSingleCentered(first);
+      const right = isSingleRight(first);
+      result.push({
+        rows: curRows,
+        allSegs: sp.runs,
+        isCentered: centered,
+        isRight: right,
+        isJustified: false,
+        baseLeftPt: sp.xPt,
+        firstLineIndentPt: 0,
+        lineSpacingRatio,
+        fontPt: avgFontPt,
+        yTopPt,
+        bottomPt,
+        plainText: sp.text,
+      });
+    } else {
+      const minBodyLeft = Math.min(...curRows.slice(1).map((r) => r.spans[0].xPt));
+      const firstIndent = Math.max(0, first.spans[0].xPt - minBodyLeft);
+      const hitsRightCount = curRows
+        .slice(0, -1)
+        .filter((r) => rightEdgePt - (r.spans[0].xPt + r.spans[0].wPt) <= 22).length;
+      const isJustified = hitsRightCount >= Math.max(1, curRows.length - 2) && curRows.length >= 2;
+
+      const allSegs: PdfTextSeg[] = [];
+      let virtualX = 0;
+      const lineTexts: string[] = [];
+      for (const r of curRows) {
+        const ordered = [...r.spans[0].runs].sort((a, b) => a.xPt - b.xPt);
+        lineTexts.push(r.spans[0].text.trim());
+        for (let k = 0; k < ordered.length; k++) {
+          const orig = ordered[k];
+          const gapFromPrevInRow =
+            k === 0
+              ? 12 // always insert word space between joined wrapped lines
+              : Math.max(0, orig.xPt - (ordered[k - 1].xPt + ordered[k - 1].wPt));
+          allSegs.push({
+            ...orig,
+            xPt: virtualX + gapFromPrevInRow,
+          });
+          virtualX += gapFromPrevInRow + orig.wPt;
+        }
+      }
+
+      result.push({
+        rows: curRows,
+        allSegs,
+        isCentered: false,
+        isRight: false,
+        isJustified,
+        baseLeftPt: minBodyLeft,
+        firstLineIndentPt: firstIndent > 6 && firstIndent < 54 ? firstIndent : 0,
+        lineSpacingRatio,
+        fontPt: avgFontPt,
+        yTopPt,
+        bottomPt,
+        plainText: lineTexts.join(' '),
+      });
+    }
+    curRows = [];
+  };
+
+  for (const row of rows) {
+    if (
+      row.spans.length !== 1 ||
+      isSingleCentered(row) ||
+      isSingleRight(row)
+    ) {
+      flushGroup();
+      curRows = [row];
+      flushGroup();
+      continue;
+    }
+
+    if (!curRows.length) {
+      curRows = [row];
+      continue;
+    }
+
+    const prev = curRows[curRows.length - 1];
+    const prevSp = prev.spans[0];
+    const curSp = row.spans[0];
+
+    const vGap = row.yTopPt - prev.bottomPt;
+    const sameSize = Math.abs(row.fontPt - prev.fontPt) <= 1.3;
+    const normalLineLead = vGap >= -3 && vGap <= Math.max(9, prev.fontPt * 0.92);
+    const bodyLeftRef =
+      curRows.length >= 2 ? curRows[1].spans[0].xPt : prevSp.xPt;
+    const leftDiff = Math.abs(curSp.xPt - bodyLeftRef);
+    const allowFirstLineUnindent =
+      curRows.length === 1 && prevSp.xPt - curSp.xPt > 6 && prevSp.xPt - curSp.xPt <= 48;
+    const leftAligned = leftDiff <= 14 || allowFirstLineUnindent;
+
+    // Only merge if the previous line was near the right edge or next word wouldn't fit on prev line
+    const remainingPrevPt = rightEdgePt - (prevSp.xPt + prevSp.wPt);
+    const firstWordLen = (curSp.text.trim().split(/\s+/)[0] || '').length;
+    const estFirstWordPt = Math.max(14, firstWordLen * row.fontPt * 0.48);
+    const prevLineWrapped =
+      prevSp.wPt >= contentWidthPt * 0.56 &&
+      (remainingPrevPt <= estFirstWordPt + 14 || prevSp.xPt + prevSp.wPt >= rightEdgePt - 48);
+    const notNewListItem = !listMarkerRe.test(curSp.text.trim());
+    const keyValueLineRe = /^[A-Za-z][A-Za-z0-9 /().&-]{1,30}:\s+/;
+    const prevIsKeyValue = keyValueLineRe.test(prevSp.text.trim());
+    const curIsKeyValue = keyValueLineRe.test(curSp.text.trim());
+    const prevNotTerminalColon = !/:$/.test(prevSp.text.trim());
+
+    if (
+      sameSize &&
+      normalLineLead &&
+      leftAligned &&
+      prevLineWrapped &&
+      notNewListItem &&
+      prevNotTerminalColon &&
+      !prevIsKeyValue &&
+      !curIsKeyValue
+    ) {
+      curRows.push(row);
+    } else {
+      flushGroup();
+      curRows = [row];
+    }
+  }
+  flushGroup();
+
+  return result;
+}
+
+type WordPreviewItem =
+  | {
+      kind: 'paragraph';
+      alignment: 'left' | 'center' | 'right' | 'justify';
+      indentLeftPt: number;
+      firstLineIndentPt: number;
+      beforePt: number;
+      lineRatio: number;
+      segs: PdfTextSeg[];
+      tabColumns?: { tabPt: number; segs: PdfTextSeg[] }[];
+    }
+  | { kind: 'table'; beforePt: number; meta: TablePreviewMeta }
+  | { kind: 'graphic'; beforePt: number; isCentered: boolean; indentLeftPt: number; graphic: CroppedGraphic; drawWPt: number; drawHPt: number }
+  | {
+      kind: 'sideBand';
+      beforePt: number;
+      graphic: CroppedGraphic;
+      drawWPt: number;
+      drawHPt: number;
+      graphicIsLeft: boolean;
+      graphicColPt: number;
+      textColPt: number;
+      sideRows: RowLine[];
+    };
+
+async function renderWordPreviewDataUrl(
+  pageWpt: number,
+  pageHpt: number,
+  marginTopPt: number,
+  marginRightPt: number,
+  marginBottomPt: number,
+  marginLeftPt: number,
+  items: WordPreviewItem[],
+): Promise<string> {
+  const previewW = 900;
+  const scale = previewW / pageWpt;
+  const previewH = Math.max(300, Math.round(pageHpt * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = previewW;
+  canvas.height = previewH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, previewW, previewH);
+
+  // Subtle Word document margin guide watermark on corners
+  const mL = marginLeftPt * scale;
+  const mR = marginRightPt * scale;
+  const mT = marginTopPt * scale;
+  const mB = marginBottomPt * scale;
+  const contentW = Math.max(100, previewW - mL - mR);
+
+  // Preload cropped graphics
+  const imgMap = new Map<string, HTMLImageElement>();
+  for (const item of items) {
+    if (item.kind === 'graphic' || item.kind === 'sideBand') {
+      if (!imgMap.has(item.graphic.dataUrl)) {
+        const img = await loadDataUrlImage(item.graphic.dataUrl);
+        if (img) imgMap.set(item.graphic.dataUrl, img);
+      }
+    }
+  }
+
+  let cursorY = mT;
+  ctx.textBaseline = 'top';
+
+  const measureSegFont = (seg: PdfTextSeg) => {
+    const px = Math.max(7, seg.fontPt * scale);
+    const weight = seg.bold ? '700 ' : '';
+    const style = seg.italic ? 'italic ' : '';
+    const fam =
+      seg.fontFamily === 'Times New Roman'
+        ? '"Times New Roman", Georgia, serif'
+        : seg.fontFamily === 'Courier New'
+          ? '"Courier New", monospace'
+          : 'Arial, Helvetica, sans-serif';
+    return `${style}${weight}${px.toFixed(1)}px ${fam}`;
+  };
+
+  const drawWrappedSegs = (
+    segs: PdfTextSeg[],
+    boxX: number,
+    boxW: number,
+    firstLineExtraX: number,
+    align: 'left' | 'center' | 'right' | 'justify',
+    lineRatio: number,
+    dryRun = false,
+  ): number => {
+    const ordered = [...segs].sort((a, b) => a.xPt - b.xPt);
+    if (!ordered.length) return 10 * scale;
+
+    interface WordTok {
+      text: string;
+      font: string;
+      color: string;
+      fontPx: number;
+      w: number;
+    }
+
+    const tokens: WordTok[] = [];
+    for (let i = 0; i < ordered.length; i++) {
+      const seg = ordered[i];
+      const font = measureSegFont(seg);
+      const fontPx = Math.max(7, seg.fontPt * scale);
+      const color = `#${seg.colorHex || '000000'}`;
+      ctx.font = font;
+
+      const prev = i > 0 ? ordered[i - 1] : null;
+      const gapPt = prev ? seg.xPt - (prev.xPt + prev.wPt) : 0;
+      const needSpace =
+        Boolean(prev) &&
+        gapPt > seg.fontPt * 0.14 &&
+        !prev!.str.endsWith(' ') &&
+        !seg.str.startsWith(' ');
+      if (needSpace) {
+        const sw = ctx.measureText(' ').width;
+        tokens.push({ text: ' ', font, color, fontPx, w: sw });
+      }
+
+      const parts = seg.str.split(/(\s+)/);
+      for (const p of parts) {
+        if (!p) continue;
+        tokens.push({ text: p, font, color, fontPx, w: ctx.measureText(p).width });
+      }
+    }
+
+    const lines: { toks: WordTok[]; totalW: number; maxPx: number }[] = [];
+    let curLine: WordTok[] = [];
+    let curW = 0;
+    let curMaxPx = 10 * scale;
+
+    const availWidthForLine = (lineIdx: number) =>
+      Math.max(40, boxW - (lineIdx === 0 ? firstLineExtraX : 0));
+
+    for (const tok of tokens) {
+      const isSpace = /^\s+$/.test(tok.text);
+      if (curLine.length === 0 && isSpace) continue;
+      const limitW = availWidthForLine(lines.length);
+      if (curLine.length > 0 && !isSpace && curW + tok.w > limitW) {
+        // Trim trailing space
+        while (curLine.length && /^\s+$/.test(curLine[curLine.length - 1].text)) {
+          const popped = curLine.pop()!;
+          curW -= popped.w;
+        }
+        lines.push({ toks: curLine, totalW: curW, maxPx: curMaxPx });
+        curLine = [tok];
+        curW = tok.w;
+        curMaxPx = tok.fontPx;
+      } else {
+        curLine.push(tok);
+        curW += tok.w;
+        curMaxPx = Math.max(curMaxPx, tok.fontPx);
+      }
+    }
+    if (curLine.length) {
+      while (curLine.length && /^\s+$/.test(curLine[curLine.length - 1].text)) {
+        const popped = curLine.pop()!;
+        curW -= popped.w;
+      }
+      if (curLine.length) lines.push({ toks: curLine, totalW: curW, maxPx: curMaxPx });
+    }
+
+    let dy = 0;
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li];
+      const linePitch = line.maxPx * lineRatio * 1.06;
+      if (!dryRun) {
+        const extraFirst = li === 0 ? firstLineExtraX : 0;
+        const availW = availWidthForLine(li);
+        let drawX = boxX + extraFirst;
+        if (align === 'center') {
+          drawX = boxX + Math.max(0, (boxW - line.totalW) / 2);
+        } else if (align === 'right') {
+          drawX = boxX + Math.max(0, boxW - line.totalW);
+        }
+
+        const spaceCount =
+          align === 'justify' && li < lines.length - 1
+            ? line.toks.filter((t) => /^\s+$/.test(t.text)).length
+            : 0;
+        const extraSpaceEach =
+          spaceCount > 0 && availW > line.totalW
+            ? Math.min(18, (availW - line.totalW) / spaceCount)
+            : 0;
+
+        for (const tok of line.toks) {
+          if (/^\s+$/.test(tok.text)) {
+            drawX += tok.w + extraSpaceEach;
+            continue;
+          }
+          ctx.font = tok.font;
+          ctx.fillStyle = tok.color;
+          ctx.fillText(tok.text, drawX, cursorY + dy + (line.maxPx - tok.fontPx) * 0.75);
+          drawX += tok.w;
+        }
+      }
+      dy += linePitch;
+    }
+
+    return Math.max(10 * scale, dy);
+  };
+
+  for (const item of items) {
+    if (cursorY > previewH - mB * 0.5) break;
+    cursorY += item.beforePt * scale;
+
+    if (item.kind === 'graphic') {
+      const wPx = item.drawWPt * scale;
+      const hPx = item.drawHPt * scale;
+      const xPx = item.isCentered
+        ? mL + Math.max(0, (contentW - wPx) / 2)
+        : mL + item.indentLeftPt * scale;
+      const img = imgMap.get(item.graphic.dataUrl);
+      if (img) ctx.drawImage(img, xPx, cursorY, wPx, hPx);
+      cursorY += hPx + 3 * scale;
+      continue;
+    }
+
+    if (item.kind === 'sideBand') {
+      const gColW = item.graphicColPt * scale;
+      const tColW = item.textColPt * scale;
+      const tableX = mL + Math.max(0, (contentW - (gColW + tColW)) / 2);
+      const gW = item.drawWPt * scale;
+      const gH = item.drawHPt * scale;
+
+      let textH = 0;
+      const savedY = cursorY;
+      for (let i = 0; i < item.sideRows.length; i++) {
+        const sr = item.sideRows[i];
+        const gapRow = i === 0 ? 0 : Math.max(0, sr.yTopPt - item.sideRows[i - 1].bottomPt) * scale;
+        textH += gapRow + drawWrappedSegs(sr.spans.flatMap((s) => s.runs), 0, tColW - 8, 0, 'left', 1.1, true);
+      }
+
+      const bandH = Math.max(gH + 6, textH + 6);
+      const gx = item.graphicIsLeft ? tableX + (gColW - gW) / 2 : tableX + tColW + (gColW - gW) / 2;
+      const gy = savedY + (bandH - gH) / 2;
+      const img = imgMap.get(item.graphic.dataUrl);
+      if (img) ctx.drawImage(img, gx, gy, gW, gH);
+
+      const tx = item.graphicIsLeft ? tableX + gColW + 4 : tableX + 4;
+      cursorY = savedY + Math.max(0, (bandH - textH) / 2);
+      for (let i = 0; i < item.sideRows.length; i++) {
+        const sr = item.sideRows[i];
+        if (i > 0) cursorY += Math.max(0, sr.yTopPt - item.sideRows[i - 1].bottomPt) * scale;
+        cursorY += drawWrappedSegs(sr.spans.flatMap((s) => s.runs), tx, tColW - 8, 0, 'left', 1.1, false);
+      }
+      cursorY = savedY + bandH + 2 * scale;
+      continue;
+    }
+
+    if (item.kind === 'table') {
+      const meta = item.meta;
+      const colWs = meta.colWidthsPt.map((w) => w * scale);
+      const totalTW = colWs.reduce((a, b) => a + b, 0);
+      const startX = mL + Math.max(0, (contentW - totalTW) / 2);
+
+      for (const row of meta.rows) {
+        let colCursor = 0;
+        let rowMaxH = 18 * scale;
+        const cellMetrics: { cw: number; parasH: number }[] = [];
+        for (const cell of row.cells) {
+          const cw = colWs.slice(colCursor, colCursor + cell.colSpan).reduce((a, b) => a + b, 0);
+          colCursor += cell.colSpan;
+          const padX = 8 * scale;
+          const boxW = Math.max(20, cw - padX);
+          let parasH = 0;
+          if (cell.paras && cell.paras.length > 0) {
+            for (const p of cell.paras) {
+              parasH +=
+                p.beforePt * scale +
+                drawWrappedSegs(p.segs, 0, boxW, 0, p.align, 1.08, true);
+            }
+          } else {
+            const textLines = (cell.text || '').split('\n').filter(Boolean);
+            parasH = textLines.length * 12 * scale;
+          }
+          cellMetrics.push({ cw, parasH });
+          rowMaxH = Math.max(rowMaxH, parasH + 8 * scale);
+        }
+
+        let cx = startX;
+        const savedRowY = cursorY;
+        row.cells.forEach((cell, cIdx) => {
+          const { cw, parasH } = cellMetrics[cIdx];
+          if (cell.fillHex) {
+            ctx.fillStyle = `#${cell.fillHex}`;
+            ctx.fillRect(cx, savedRowY, cw, rowMaxH);
+          }
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1;
+          if (cell.borders.top) {
+            ctx.beginPath(); ctx.moveTo(cx, savedRowY); ctx.lineTo(cx + cw, savedRowY); ctx.stroke();
+          }
+          if (cell.borders.bottom) {
+            ctx.beginPath(); ctx.moveTo(cx, savedRowY + rowMaxH); ctx.lineTo(cx + cw, savedRowY + rowMaxH); ctx.stroke();
+          }
+          if (cell.borders.left) {
+            ctx.beginPath(); ctx.moveTo(cx, savedRowY); ctx.lineTo(cx, savedRowY + rowMaxH); ctx.stroke();
+          }
+          if (cell.borders.right) {
+            ctx.beginPath(); ctx.moveTo(cx + cw, savedRowY); ctx.lineTo(cx + cw, savedRowY + rowMaxH); ctx.stroke();
+          }
+
+          if (cell.paras && cell.paras.length > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(cx + 2, savedRowY + 2, Math.max(4, cw - 4), Math.max(4, rowMaxH - 4));
+            ctx.clip();
+            const padX = 4 * scale;
+            const boxW = Math.max(20, cw - padX * 2);
+            cursorY = savedRowY + Math.max(3 * scale, (rowMaxH - parasH) / 2);
+            for (const p of cell.paras) {
+              cursorY += p.beforePt * scale;
+              cursorY += drawWrappedSegs(p.segs, cx + padX, boxW, 0, p.align, 1.08, false);
+            }
+            ctx.restore();
+          } else if (cell.text) {
+            ctx.font = `${Math.round(9.5 * scale)}px Arial, sans-serif`;
+            ctx.fillStyle = '#0F172A';
+            const lines = cell.text.split('\n');
+            let ty = savedRowY + 4 * scale;
+            for (const ln of lines) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(cx + 3, savedRowY + 2, Math.max(4, cw - 6), rowMaxH - 4);
+              ctx.clip();
+              ctx.fillText(ln, cx + 5 * scale, ty);
+              ctx.restore();
+              ty += 11.5 * scale;
+            }
+          }
+          cx += cw;
+        });
+        cursorY = savedRowY + rowMaxH;
+      }
+      cursorY += 3 * scale;
+      continue;
+    }
+
+    // Paragraph item
+    if (item.tabColumns && item.tabColumns.length > 0) {
+      let maxH = 0;
+      const startX = mL + item.indentLeftPt * scale;
+      const firstColW = Math.max(40, item.tabColumns[0].tabPt * scale - item.indentLeftPt * scale - 4);
+      const h0 = drawWrappedSegs(item.segs, startX, firstColW, 0, 'left', item.lineRatio, false);
+      maxH = Math.max(maxH, h0);
+      for (let ti = 0; ti < item.tabColumns.length; ti++) {
+        const col = item.tabColumns[ti];
+        const colX = mL + col.tabPt * scale;
+        const nextTab = item.tabColumns[ti + 1]?.tabPt;
+        const colW = Math.max(40, (nextTab ? mL + nextTab * scale - colX - 4 : previewW - mR - colX));
+        const hCol = drawWrappedSegs(col.segs, colX, colW, 0, 'left', item.lineRatio, false);
+        maxH = Math.max(maxH, hCol);
+      }
+      cursorY += maxH;
+    } else {
+      const boxX = mL + item.indentLeftPt * scale;
+      const boxW = Math.max(40, contentW - item.indentLeftPt * scale);
+      cursorY += drawWrappedSegs(
+        item.segs,
+        boxX,
+        boxW,
+        item.firstLineIndentPt * scale,
+        item.alignment,
+        item.lineRatio,
+        false,
+      );
+    }
+  }
+
+  return canvas.toDataURL('image/jpeg', 0.9);
 }
 
 export async function convertPdfToDocxStructured(
@@ -2086,10 +3005,16 @@ export async function convertPdfToDocxStructured(
           x1: pxBaselineX + pxW,
           y1: pxYBottom,
         });
+        const boldScore = estimateWordBoldness(origImgData.data, canvas.width, canvas.height, {
+          x0: pxBaselineX,
+          y0: pxYTop,
+          x1: pxBaselineX + pxW,
+          y1: pxYBottom,
+        });
 
         const fontStyle = textContent.styles?.[rawItem.fontName];
         const fontDescriptor = `${rawItem.fontName || ''} ${fontStyle?.fontFamily || ''}`;
-        const bold = /bold|black|heavy|demi|semibold/i.test(fontDescriptor);
+        const explicitBold = /bold|black|heavy|demi|semibold/i.test(fontDescriptor);
         const italic = /italic|oblique/i.test(fontDescriptor);
         const fontFamily = normalizePdfFontFamily(fontDescriptor);
         const fontPt = Math.max(6, pxFontH / scaleFactor);
@@ -2102,7 +3027,10 @@ export async function convertPdfToDocxStructured(
           hPt: (pxYBottom - pxYTop) / scaleFactor,
           baselinePt: pxBaselineY / scaleFactor,
           fontPt,
-          bold,
+          bold: explicitBold,
+          explicitBold,
+          fontKey: rawItem.fontName || fontFamily,
+          boldScore,
           italic,
           fontFamily,
           colorHex,
@@ -2110,15 +3038,15 @@ export async function convertPdfToDocxStructured(
         });
       }
 
-      const nativeChars = allSegments.reduce((s, seg) => s + seg.str.trim().length, 0);
+      const nativeReadable = isReadableNativeText(allSegments);
       let ocrApplied = false;
       let lockedLogos: CroppedGraphic[] = [];
+      let pageBoldCutoff: number | undefined;
 
-      // 2A. Full-page OCR if scanned / image-based / rasterized PDF page
-      if (nativeChars < 20) {
+      // 2A. Full-page OCR if scanned / image-based / rasterized / broken CMap PDF page
+      if (!nativeReadable) {
+        allSegments = [];
         onProgress?.(`Running OCR scan on page ${pageNum} of ${pdf.numPages}...`);
-        // Lock colorful logos (like DIU crest + wordmark) BEFORE OCR so logo stays intact as an image
-        // while titles directly underneath (e.g. "Lab Report") are scanned 100% as editable text!
         lockedLogos = detectLockedLogoRegions(
           origImgData.data,
           canvas.width,
@@ -2140,11 +3068,11 @@ export async function convertPdfToDocxStructured(
             undefined,
             lockedLogos,
           );
+          pageBoldCutoff = ocr.boldCutoff;
           if (ocr.segments.length > 0) {
             allSegments = ocr.segments;
             ocrApplied = true;
           }
-          // Second-pass line recovery for large standalone headings/lines that PSM.AUTO skipped
           const missed = await recoverMissedTextBands(
             worker,
             origImgData.data,
@@ -2164,6 +3092,7 @@ export async function convertPdfToDocxStructured(
           console.warn('OCR fallback error on page', pageNum, ocrErr);
         }
       } else {
+        applyRelativeBoldInference(allSegments);
         // 2B. Hybrid page check: scan large embedded raster regions ONLY if they are not colorful logos
         const pageLogos = detectLockedLogoRegions(
           origImgData.data,
@@ -2227,16 +3156,65 @@ export async function convertPdfToDocxStructured(
         }
       }
 
-      // 3. Reconstruct native Word Tables from grid lines + text inside cells
+      const estLeftMarginPt = Math.max(
+        24,
+        Math.min(72, Math.floor(Math.min(pageWpt * 0.14, ...allSegments.map((s) => s.xPt)))),
+      );
+      const maxPrintableTablePt = Math.max(200, pageWpt - estLeftMarginPt * 2);
+
+      // 3. Reconstruct native Word Tables from grid lines + text inside cells (with cell-by-cell OCR refinement on image PDFs)
       onProgress?.(`Reconstructing editable tables & layout for page ${pageNum}...`);
-      const { tables, remainingSegments, tableBoxes } = detectAndExtractTables(
+      const refineCellOcr = !nativeReadable
+        ? async (
+            boxPx: { x0: number; y0: number; w: number; h: number },
+            cellHpt: number,
+          ): Promise<PdfTextSeg[]> => {
+            try {
+              const worker = await ensureOcrWorker();
+              const upscale = Math.min(3.4, Math.max(2.6, 360 / Math.max(36, boxPx.w)));
+              const res = await recognizeSegmentsViaOcr(
+                worker,
+                origImgData.data,
+                canvas.width,
+                canvas.height,
+                scaleFactor,
+                ruleLines,
+                boxPx,
+                lockedLogos,
+                cellHpt <= 28 ? PSM.SINGLE_LINE : PSM.SINGLE_BLOCK,
+                {
+                  upscale,
+                  minConfidence: 12,
+                  pageBoldCutoff,
+                },
+              );
+              return res.segments;
+            } catch {
+              return [];
+            }
+          }
+        : undefined;
+
+      const {
+        tables,
+        tableMetas,
+        remainingSegments,
+        tableBoxes,
+        addedCellSegments,
+      } = await detectAndExtractTables(
         ruleLines,
         allSegments,
         origImgData.data,
         canvas.width,
         canvas.height,
         scaleFactor,
+        maxPrintableTablePt,
+        refineCellOcr,
       );
+      if (addedCellSegments.length > 0) {
+        allSegments.push(...addedCellSegments);
+        ocrApplied = true;
+      }
 
       // Build exclusion boxes in pixels so NO recognized text or table ever leaks into cropped logos/graphics
       const graphicExcludePx = [
@@ -2340,6 +3318,7 @@ export async function convertPdfToDocxStructured(
         previewPages.push({
           pageNumber: pageNum,
           previewDataUrl: pagePreviewDataUrl,
+          wordPreviewDataUrl: pagePreviewDataUrl,
           widthPx: canvas.width,
           heightPx: canvas.height,
           editableCount: 0,
@@ -2393,70 +3372,7 @@ export async function convertPdfToDocxStructured(
       const marginTopPt = Math.max(18, Math.min(64, Math.floor(minYPt)));
       const marginBottomPt = 24;
       const contentWidthPt = Math.max(200, pageWpt - marginLeftPt - marginRightPt);
-
-      const makeRowParagraph = (r: RowLine, beforePt: number): Paragraph => {
-        if (r.spans.length === 1) {
-          const sp = r.spans[0];
-          const spCenter = sp.xPt + sp.wPt / 2;
-          const isCentered =
-            Math.abs(spCenter - pageWpt / 2) <= 18 &&
-            sp.wPt < contentWidthPt * 0.85 &&
-            sp.xPt > marginLeftPt + 12;
-          const isRight =
-            !isCentered &&
-            Math.abs(sp.xPt + sp.wPt - (pageWpt - marginRightPt)) <= 14 &&
-            sp.xPt > marginLeftPt + contentWidthPt * 0.45;
-
-          return new Paragraph({
-            alignment: isCentered
-              ? AlignmentType.CENTER
-              : isRight
-                ? AlignmentType.RIGHT
-                : AlignmentType.LEFT,
-            indent:
-              isCentered || isRight
-                ? undefined
-                : {
-                    left: Math.max(
-                      0,
-                      Math.round((sp.xPt - marginLeftPt) * DXA_PER_POINT),
-                    ),
-                  },
-            spacing: {
-              before: Math.round(beforePt * DXA_PER_POINT),
-              after: 0,
-              line: Math.max(200, Math.round(r.fontPt * 23)),
-            },
-            children: buildTextRunsFromSegs(sp.runs),
-          });
-        }
-
-        const first = r.spans[0];
-        const leftIndentPt = Math.max(0, first.xPt - marginLeftPt);
-        const tabStops = r.spans.slice(1).map((sp) => ({
-          type: TabStopType.LEFT,
-          position: Math.max(240, Math.round((sp.xPt - marginLeftPt) * DXA_PER_POINT)),
-        }));
-        const children: TextRun[] = [];
-        r.spans.forEach((sp, idx) => {
-          if (idx > 0) children.push(new TextRun({ text: '\t' }));
-          children.push(...buildTextRunsFromSegs(sp.runs));
-        });
-
-        return new Paragraph({
-          indent:
-            leftIndentPt > 2
-              ? { left: Math.round(leftIndentPt * DXA_PER_POINT) }
-              : undefined,
-          tabStops,
-          spacing: {
-            before: Math.round(beforePt * DXA_PER_POINT),
-            after: 0,
-            line: Math.max(200, Math.round(r.fontPt * 23)),
-          },
-          children,
-        });
-      };
+      const maxTabDxa = Math.max(300, Math.round((contentWidthPt - 6) * DXA_PER_POINT));
 
       // Pair any side-by-side graphic + text rows sharing the same vertical band
       const usedRowSet = new Set<RowLine>();
@@ -2499,21 +3415,58 @@ export async function convertPdfToDocxStructured(
         }
       }
 
+      // Group flowing prose rows outside tables & sideBands into true multi-line editable Word paragraphs,
+      // but break groups wherever a table/graphic falls vertically between rows.
+      const blockerBoxes = [
+        ...tables.map((t) => ({ yTopPt: t.y0Pt, bottomPt: t.y1Pt })),
+        ...standaloneGraphics.map((g) => ({ yTopPt: g.yTopPt, bottomPt: g.yTopPt + g.hPt })),
+        ...sideBands.map((sb) => ({ yTopPt: sb.yTopPt, bottomPt: sb.bottomPt })),
+      ];
+
+      const freeRows = rows.filter((r) => !usedRowSet.has(r));
+      const rowChunks: RowLine[][] = [];
+      let curChunk: RowLine[] = [];
+      for (const r of freeRows) {
+        if (curChunk.length > 0) {
+          const prevBot = curChunk[curChunk.length - 1].bottomPt;
+          const hasBlockerBetween = blockerBoxes.some(
+            (b) => b.yTopPt >= prevBot - 2 && b.yTopPt <= r.yTopPt + 2,
+          );
+          if (hasBlockerBetween) {
+            rowChunks.push(curChunk);
+            curChunk = [];
+          }
+        }
+        curChunk.push(r);
+      }
+      if (curChunk.length) rowChunks.push(curChunk);
+
+      const paragraphGroups: MergedParagraphGroup[] = [];
+      for (const chunk of rowChunks) {
+        paragraphGroups.push(
+          ...groupFlowRowsIntoParagraphs(
+            chunk,
+            pageWpt,
+            marginLeftPt,
+            marginRightPt,
+            contentWidthPt,
+          ),
+        );
+      }
+
       type FlowItem =
-        | { kind: 'row'; yTopPt: number; bottomPt: number; row: RowLine }
+        | { kind: 'paraGroup'; yTopPt: number; bottomPt: number; group: MergedParagraphGroup }
         | { kind: 'table'; yTopPt: number; bottomPt: number; table: DetectedTable }
         | { kind: 'graphic'; yTopPt: number; bottomPt: number; graphic: CroppedGraphic }
         | SideBand;
 
       const flowItems: FlowItem[] = [
-        ...rows
-          .filter((r) => !usedRowSet.has(r))
-          .map((row) => ({
-            kind: 'row' as const,
-            yTopPt: row.yTopPt,
-            bottomPt: row.bottomPt,
-            row,
-          })),
+        ...paragraphGroups.map((group) => ({
+          kind: 'paraGroup' as const,
+          yTopPt: group.yTopPt,
+          bottomPt: group.bottomPt,
+          group,
+        })),
         ...tables.map((table) => ({
           kind: 'table' as const,
           yTopPt: table.y0Pt,
@@ -2531,6 +3484,7 @@ export async function convertPdfToDocxStructured(
 
       const docChildren: (Paragraph | Table)[] = [];
       const extractedTextLines: string[] = [];
+      const wordPreviewItems: WordPreviewItem[] = [];
       let cursorYPt = marginTopPt;
 
       const lastBottom = flowItems.length
@@ -2569,16 +3523,22 @@ export async function convertPdfToDocxStructured(
           }
 
           const g = item.graphic;
+          const gScale = g.wPt > contentWidthPt * 0.48 ? (contentWidthPt * 0.48) / g.wPt : 1;
+          const drawWPt = g.wPt * gScale;
+          const drawHPt = g.hPt * gScale;
+
           const avgTextX =
             item.sideRows.reduce((s, r) => s + r.spans[0].xPt, 0) /
             item.sideRows.length;
           const graphicIsLeft = g.xPt + g.wPt / 2 < avgTextX;
 
-          const graphicWidthDxa = Math.max(600, Math.round((g.wPt + 12) * DXA_PER_POINT));
+          const graphicColPt = Math.max(30, drawWPt + 12);
+          const graphicWidthDxa = Math.max(600, Math.round(graphicColPt * DXA_PER_POINT));
           const textWidthDxa = Math.max(
             1200,
             Math.round(contentWidthPt * DXA_PER_POINT) - graphicWidthDxa,
           );
+          const textColPt = textWidthDxa / DXA_PER_POINT;
 
           const gParagraph = new Paragraph({
             alignment: AlignmentType.CENTER,
@@ -2587,8 +3547,8 @@ export async function convertPdfToDocxStructured(
                 type: 'png',
                 data: dataUrlToUint8Array(g.dataUrl),
                 transformation: {
-                  width: Math.max(16, Math.round(g.wPt * PX_PER_POINT)),
-                  height: Math.max(16, Math.round(g.hPt * PX_PER_POINT)),
+                  width: Math.max(16, Math.round(drawWPt * PX_PER_POINT)),
+                  height: Math.max(16, Math.round(drawHPt * PX_PER_POINT)),
                 },
               }),
             ],
@@ -2603,7 +3563,7 @@ export async function convertPdfToDocxStructured(
               spacing: {
                 before: Math.round(gapRow * DXA_PER_POINT),
                 after: 20,
-                line: Math.max(200, Math.round(sr.fontPt * 23)),
+                line: 260,
               },
               children: buildTextRunsFromSegs(sr.spans.flatMap((s) => s.runs)),
             });
@@ -2636,33 +3596,58 @@ export async function convertPdfToDocxStructured(
               ],
             }),
           );
+          wordPreviewItems.push({
+            kind: 'sideBand',
+            beforePt,
+            graphic: g,
+            drawWPt,
+            drawHPt,
+            graphicIsLeft,
+            graphicColPt,
+            textColPt,
+            sideRows: item.sideRows,
+          });
           cursorYPt = Math.max(cursorYPt, item.bottomPt);
           continue;
         }
 
         if (item.kind === 'graphic') {
           const g = item.graphic;
+          const gScale = g.wPt > contentWidthPt ? contentWidthPt / g.wPt : 1;
+          const drawWPt = g.wPt * gScale;
+          const drawHPt = g.hPt * gScale;
           const gCenter = g.xPt + g.wPt / 2;
           const isCentered = Math.abs(gCenter - pageWpt / 2) <= 28;
+          const indentLeftPt = isCentered ? 0 : Math.max(0, g.xPt - marginLeftPt);
+
           docChildren.push(
             new Paragraph({
               alignment: isCentered ? AlignmentType.CENTER : AlignmentType.LEFT,
               indent: isCentered
                 ? undefined
-                : { left: Math.max(0, Math.round((g.xPt - marginLeftPt) * DXA_PER_POINT)) },
+                : { left: Math.round(indentLeftPt * DXA_PER_POINT) },
               spacing: { before: Math.round(beforePt * DXA_PER_POINT), after: 40 },
               children: [
                 new ImageRun({
                   type: 'png',
                   data: dataUrlToUint8Array(g.dataUrl),
                   transformation: {
-                    width: Math.max(16, Math.round(g.wPt * PX_PER_POINT)),
-                    height: Math.max(16, Math.round(g.hPt * PX_PER_POINT)),
+                    width: Math.max(16, Math.round(drawWPt * PX_PER_POINT)),
+                    height: Math.max(16, Math.round(drawHPt * PX_PER_POINT)),
                   },
                 }),
               ],
             }),
           );
+          wordPreviewItems.push({
+            kind: 'graphic',
+            beforePt,
+            isCentered,
+            indentLeftPt,
+            graphic: g,
+            drawWPt,
+            drawHPt,
+          });
           cursorYPt = Math.max(cursorYPt, item.bottomPt);
           continue;
         }
@@ -2684,22 +3669,128 @@ export async function convertPdfToDocxStructured(
           if (item.table.plainTextSummary) {
             extractedTextLines.push(item.table.plainTextSummary);
           }
+          const tMeta = tableMetas.get(item.table);
+          if (tMeta) {
+            wordPreviewItems.push({ kind: 'table', beforePt, meta: tMeta });
+          }
           cursorYPt = Math.max(cursorYPt, item.bottomPt);
           continue;
         }
 
-        const r = item.row;
-        docChildren.push(makeRowParagraph(r, beforePt));
-        extractedTextLines.push(r.spans.map((s) => s.text).join('    '));
+        const g = item.group;
+        const firstRow = g.rows[0];
+        const ooxmlLine = Math.round(Math.min(360, Math.max(240, g.lineSpacingRatio * 240)));
+
+        if (g.rows.length === 1 && firstRow.spans.length > 1) {
+          const leftIndentPt = Math.max(0, firstRow.spans[0].xPt - marginLeftPt);
+          const tabStops = firstRow.spans.slice(1).map((sp) => ({
+            type: TabStopType.LEFT,
+            position: Math.min(
+              maxTabDxa,
+              Math.max(240, Math.round((sp.xPt - marginLeftPt) * DXA_PER_POINT)),
+            ),
+          }));
+          const children: TextRun[] = [];
+          firstRow.spans.forEach((sp, idx) => {
+            if (idx > 0) children.push(new TextRun({ text: '\t' }));
+            children.push(...buildTextRunsFromSegs(sp.runs));
+          });
+
+          docChildren.push(
+            new Paragraph({
+              indent:
+                leftIndentPt > 2
+                  ? { left: Math.round(leftIndentPt * DXA_PER_POINT) }
+                  : undefined,
+              tabStops,
+              spacing: {
+                before: Math.round(beforePt * DXA_PER_POINT),
+                after: 20,
+                line: ooxmlLine,
+              },
+              children,
+            }),
+          );
+          wordPreviewItems.push({
+            kind: 'paragraph',
+            alignment: 'left',
+            indentLeftPt: leftIndentPt,
+            firstLineIndentPt: 0,
+            beforePt,
+            lineRatio: g.lineSpacingRatio,
+            segs: firstRow.spans[0].runs,
+            tabColumns: firstRow.spans.slice(1).map((sp, ti) => ({
+              tabPt: tabStops[ti].position / DXA_PER_POINT,
+              segs: sp.runs,
+            })),
+          });
+          extractedTextLines.push(firstRow.spans.map((s) => s.text).join('    '));
+        } else {
+          const indentLeftPt =
+            g.isCentered || g.isRight ? 0 : Math.max(0, g.baseLeftPt - marginLeftPt);
+          docChildren.push(
+            new Paragraph({
+              alignment: g.isCentered
+                ? AlignmentType.CENTER
+                : g.isRight
+                  ? AlignmentType.RIGHT
+                  : g.isJustified
+                    ? AlignmentType.JUSTIFIED
+                    : AlignmentType.LEFT,
+              indent:
+                g.isCentered || g.isRight
+                  ? undefined
+                  : {
+                      left: Math.round(indentLeftPt * DXA_PER_POINT),
+                      ...(g.firstLineIndentPt > 0
+                        ? { firstLine: Math.round(g.firstLineIndentPt * DXA_PER_POINT) }
+                        : {}),
+                    },
+              spacing: {
+                before: Math.round(beforePt * DXA_PER_POINT),
+                after: g.rows.length > 1 ? 60 : 20,
+                line: ooxmlLine,
+              },
+              children: buildTextRunsFromSegs(g.allSegs),
+            }),
+          );
+          wordPreviewItems.push({
+            kind: 'paragraph',
+            alignment: g.isCentered
+              ? 'center'
+              : g.isRight
+                ? 'right'
+                : g.isJustified
+                  ? 'justify'
+                  : 'left',
+            indentLeftPt,
+            firstLineIndentPt: g.firstLineIndentPt,
+            beforePt,
+            lineRatio: g.lineSpacingRatio,
+            segs: g.allSegs,
+          });
+          extractedTextLines.push(g.plainText);
+        }
         cursorYPt = Math.max(cursorYPt, item.bottomPt);
       }
+
+      const wordPreviewDataUrl = await renderWordPreviewDataUrl(
+        pageWpt,
+        pageHpt,
+        marginTopPt,
+        marginRightPt,
+        marginBottomPt,
+        marginLeftPt,
+        wordPreviewItems,
+      );
 
       previewPages.push({
         pageNumber: pageNum,
         previewDataUrl: pagePreviewDataUrl,
+        wordPreviewDataUrl: wordPreviewDataUrl || pagePreviewDataUrl,
         widthPx: canvas.width,
         heightPx: canvas.height,
-        editableCount: rows.length + tables.length,
+        editableCount: paragraphGroups.length + tables.length,
         tableCount: tables.length,
         ocrApplied,
         extractedTextPreview: extractedTextLines.join('\n'),

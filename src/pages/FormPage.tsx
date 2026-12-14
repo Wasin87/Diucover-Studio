@@ -53,7 +53,7 @@ function CraftingOverlay() {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[10000] bg-white/95 backdrop-blur-md flex flex-col items-center justify-center overflow-hidden px-6">
+    <div className="fixed inset-0 z-[10000] bg-white/95 dark:bg-black/95 backdrop-blur-md flex flex-col items-center justify-center overflow-hidden px-6">
       <div className="absolute top-0 left-0 h-1.5 progress-bar bg-gradient-to-r from-[#A3E635] via-[#84CC16] to-[#65A30D]" />
       {particles.map((p) => (
         <span
@@ -77,11 +77,11 @@ function CraftingOverlay() {
           className="absolute inset-3 rounded-full border-2 border-dashed border-[#A3E635] animate-spin"
           style={{ animationDuration: '3s', animationDirection: 'reverse' }}
         />
-        <div className="absolute inset-6 rounded-full bg-gradient-to-br from-[#F7FEE7] to-[#ECFCCB] shadow-[0_0_50px_rgba(132,204,22,0.45)] flex items-center justify-center">
+        <div className="absolute inset-6 rounded-full bg-gradient-to-br from-[#F7FEE7] to-[#ECFCCB] dark:from-black dark:to-neutral-950 border border-[#A3E635]/40 dark:border-[#84CC16]/35 shadow-[0_0_50px_rgba(132,204,22,0.45)] flex items-center justify-center">
           <img
             src={diuLogo}
             alt="Daffodil International University logo"
-            className="w-28 h-28 sm:w-32 sm:h-32 object-contain animate-pulse"
+            className="w-28 h-28 sm:w-32 sm:h-32 object-contain dark:brightness-125 dark:contrast-110 dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.45)] animate-pulse"
             style={{ animationDuration: '2.2s' }}
           />
         </div>
@@ -100,10 +100,10 @@ function CraftingOverlay() {
         ))}
       </div>
 
-      <p className="mt-10 font-display text-xl sm:text-2xl text-[#166534] typewriter text-center">
+      <p className="mt-10 font-display text-xl sm:text-2xl text-[#166534] dark:text-[#A3E635] typewriter text-center">
         {typed}
       </p>
-      <p className="mt-2 text-xs sm:text-sm text-[#65A30D] tracking-widest uppercase font-semibold">
+      <p className="mt-2 text-xs sm:text-sm text-[#65A30D] dark:text-[#84CC16] tracking-widest uppercase font-semibold">
         Daffodil International University
       </p>
     </div>
@@ -378,15 +378,15 @@ export function FormPage() {
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] bg-white/80 hover:bg-white px-3 py-1.5 sm:py-2 rounded-lg border border-[#A3E635]/50 transition shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] dark:text-[#A3E635] bg-white/80 dark:bg-neutral-900 hover:bg-white dark:hover:bg-neutral-800 px-3 py-1.5 sm:py-2 rounded-lg border border-[#A3E635]/50 dark:border-[#84CC16]/50 transition shrink-0"
           >
             <span aria-hidden="true">←</span> Back
           </Link>
           <div className="text-right min-w-0">
-            <p className="text-[10px] sm:text-xs tracking-[0.25em] text-[#65A30D] font-semibold uppercase">
+            <p className="text-[10px] sm:text-xs tracking-[0.25em] text-[#65A30D] dark:text-[#84CC16] font-semibold uppercase">
               Step 2 of 3
             </p>
-            <h1 className="font-display text-lg sm:text-2xl md:text-3xl text-[#166534] leading-tight truncate">
+            <h1 className="font-display text-lg sm:text-2xl md:text-3xl text-[#166534] dark:text-[#A3E635] leading-tight truncate">
               {COVER_TITLES[selected]}
             </h1>
           </div>
@@ -394,26 +394,26 @@ export function FormPage() {
       </header>
 
       <section className="px-3 sm:px-6 md:px-10 mt-2 sm:mt-4">
-        <div className="max-w-4xl mx-auto bg-white/95 backdrop-blur-xl border border-[#A3E635]/40 shadow-[0_12px_45px_-12px_rgba(22,101,52,0.15)] rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-9 slide-in-right">
-          <h2 className="font-display text-lg sm:text-2xl text-[#14532d] font-bold mb-1">
+        <div className="max-w-4xl mx-auto bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-xl border border-[#A3E635]/40 dark:border-[#84CC16]/45 shadow-[0_12px_45px_-12px_rgba(22,101,52,0.15)] dark:shadow-[0_12px_45px_-12px_rgba(0,0,0,0.85)] rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-9 slide-in-right">
+          <h2 className="font-display text-lg sm:text-2xl text-[#14532d] dark:text-[#A3E635] font-bold mb-1">
             Fill in your details
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 mb-4 sm:mb-6">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-white/80 mb-4 sm:mb-6">
             First student is required; additional students are optional. Total mark configured:{' '}
-            <strong className="text-[#166534]">{TOTAL_MARKS[selected]}</strong>
+            <strong className="text-[#166534] dark:text-[#A3E635]">{TOTAL_MARKS[selected]}</strong>
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-7">
             {variants && (
               <div>
-                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] font-bold mb-3">
+                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#84CC16] font-bold mb-3">
                   Cover Page Title
                 </h3>
                 <select
                   aria-label="Cover page title"
                   value={titleVariant || variants[0]}
                   onChange={(e) => coverStore.setTitleVariant(e.target.value)}
-                  className="w-full rounded-2xl border border-[#A3E635] bg-white px-4 py-3 text-sm sm:text-base font-semibold text-[#166534] outline-none focus:ring-2 focus:ring-[#65A30D]"
+                  className="w-full rounded-2xl border border-[#A3E635] dark:border-[#84CC16]/60 bg-white dark:bg-neutral-950 px-4 py-3 text-sm sm:text-base font-semibold text-[#166534] dark:text-white outline-none focus:ring-2 focus:ring-[#65A30D] dark:focus:ring-[#84CC16]"
                 >
                   {variants.map((variant) => (
                     <option key={variant} value={variant}>
@@ -421,7 +421,7 @@ export function FormPage() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-2 text-xs text-gray-600">
+                <p className="mt-2 text-xs text-gray-600 dark:text-white/75">
                   This title will be printed on the generated cover page.
                 </p>
               </div>
@@ -429,13 +429,13 @@ export function FormPage() {
 
             <div>
               <div className="flex items-center justify-between gap-3 mb-3">
-                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] font-bold">
+                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#84CC16] font-bold">
                   Student Info
                 </h3>
                 <button
                   type="button"
                   onClick={() => coverStore.addExtraStudent()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F7FEE7] hover:bg-[#ECFCCB] border border-[#A3E635] px-3 py-1.5 text-xs font-semibold text-[#166534] transition active:scale-95"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F7FEE7] dark:bg-neutral-900 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 border border-[#A3E635] dark:border-[#84CC16]/60 px-3 py-1.5 text-xs font-semibold text-[#166534] dark:text-[#A3E635] transition active:scale-95"
                 >
                   <UserPlus size={14} aria-hidden="true" />
                   <span>Add Student</span>
@@ -444,11 +444,11 @@ export function FormPage() {
 
               <div className="space-y-3 sm:space-y-4">
                 {extraStudents.length > 0 ? (
-                  <div className="rounded-2xl border border-[#84CC16]/50 bg-white/70 p-3.5 sm:p-4">
+                  <div className="rounded-2xl border border-[#84CC16]/50 dark:border-[#84CC16]/50 bg-white/70 dark:bg-neutral-950/90 p-3.5 sm:p-4">
                     <div className="flex items-center justify-between mb-2.5">
-                      <span className="text-xs font-bold text-[#166534]">
+                      <span className="text-xs font-bold text-[#166534] dark:text-[#A3E635]">
                         Student 1{' '}
-                        <span className="ml-1 text-[10px] font-semibold text-[#65A30D] uppercase tracking-wider">
+                        <span className="ml-1 text-[10px] font-semibold text-[#65A30D] dark:text-[#84CC16] uppercase tracking-wider">
                           Required
                         </span>
                       </span>
@@ -508,12 +508,12 @@ export function FormPage() {
                 {extraStudents.map((student, index) => (
                   <div
                     key={student.id}
-                    className="rounded-2xl border border-[#A3E635]/50 bg-white/55 p-3.5 sm:p-4 pop-in"
+                    className="rounded-2xl border border-[#A3E635]/50 dark:border-[#84CC16]/50 bg-white/55 dark:bg-neutral-950/90 p-3.5 sm:p-4 pop-in"
                   >
                     <div className="flex items-center justify-between mb-2.5">
-                      <span className="text-xs font-bold text-[#166534]">
+                      <span className="text-xs font-bold text-[#166534] dark:text-[#A3E635]">
                         Student {index + 2}{' '}
-                        <span className="ml-1 text-[10px] font-medium text-gray-500 uppercase tracking-wider">
+                        <span className="ml-1 text-[10px] font-medium text-gray-500 dark:text-white/70 uppercase tracking-wider">
                           Optional
                         </span>
                       </span>
@@ -521,7 +521,7 @@ export function FormPage() {
                         type="button"
                         onClick={() => coverStore.removeExtraStudent(student.id)}
                         aria-label={`Remove Student ${index + 2}`}
-                        className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-50 hover:bg-red-100 text-red-600 transition"
+                        className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-50 dark:bg-red-950/70 hover:bg-red-100 dark:hover:bg-red-900/80 text-red-600 dark:text-red-400 transition"
                       >
                         <X size={14} />
                       </button>
@@ -588,7 +588,7 @@ export function FormPage() {
 
             {OTHER_GROUPS.map((group) => (
               <div key={group.title}>
-                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] font-bold mb-3">
+                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#84CC16] font-bold mb-3">
                   {group.title}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -643,18 +643,18 @@ export function FormPage() {
               </div>
             ))}
 
-            <div className="rounded-3xl border border-[#A3E635]/50 bg-white/40 overflow-hidden">
+            <div className="rounded-3xl border border-[#A3E635]/50 dark:border-[#84CC16]/50 bg-white/40 dark:bg-neutral-950/80 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setAdditionalOpen((open) => !open)}
-                className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 text-left hover:bg-white/50 transition-colors"
+                className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 text-left hover:bg-white/50 dark:hover:bg-neutral-900 transition-colors"
                 aria-expanded={additionalOpen}
               >
-                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] font-bold">
+                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#A3E635] font-bold">
                   Additional Content (Optional)
                 </h3>
                 <span
-                  className={`shrink-0 w-8 h-8 rounded-full bg-[#F7FEE7] border border-[#A3E635]/60 flex items-center justify-center text-[#166534] transition-transform duration-300 ${
+                  className={`shrink-0 w-8 h-8 rounded-full bg-[#F7FEE7] dark:bg-neutral-900 border border-[#A3E635]/60 dark:border-[#84CC16]/60 flex items-center justify-center text-[#166534] dark:text-[#A3E635] transition-transform duration-300 ${
                     additionalOpen ? 'rotate-180' : ''
                   }`}
                   aria-hidden="true"
@@ -686,10 +686,10 @@ export function FormPage() {
                     onStyleChange={(partial) => coverStore.setExtraTextStyle(partial)}
                   />
 
-                  <div className="rounded-2xl border-2 border-dashed border-[#A3E635] bg-[#F7FEE7]/60 p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#A3E635]/40">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#166534]">
-                        <Sparkles size={14} className="text-[#65A30D]" />
+                  <div className="rounded-2xl border-2 border-dashed border-[#A3E635] dark:border-[#84CC16]/70 bg-[#F7FEE7]/60 dark:bg-black/80 p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#A3E635]/40 dark:border-[#84CC16]/35">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#166534] dark:text-[#A3E635]">
+                        <Sparkles size={14} className="text-[#65A30D] dark:text-[#84CC16]" />
                         <span>Document Scan Style</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -704,8 +704,8 @@ export function FormPage() {
                               onClick={() => void handleScanModeChange(opt.id)}
                               className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${
                                 active
-                                  ? 'bg-[#166534] text-white border-[#166534] shadow-sm'
-                                  : 'bg-white text-[#166534] border-[#A3E635] hover:bg-[#ECFCCB]'
+                                  ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16] shadow-sm'
+                                  : 'bg-white dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border-[#A3E635] dark:border-[#84CC16]/50 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
                               }`}
                             >
                               {opt.label}
@@ -722,12 +722,12 @@ export function FormPage() {
                       <span className="text-3xl mb-2">
                         {isTheoryPresentation ? '📊' : '📄'}
                       </span>
-                      <span className="font-semibold text-[#166534] text-sm sm:text-base">
+                      <span className="font-semibold text-[#166534] dark:text-[#A3E635] text-sm sm:text-base">
                         {isTheoryPresentation
                           ? 'Upload PPTX, PDF, or Images'
                           : 'Upload Images or PDF'}
                       </span>
-                      <span className="text-xs text-gray-600 mt-1 max-w-md">
+                      <span className="text-xs text-gray-600 dark:text-white/75 mt-1 max-w-md">
                         {isTheoryPresentation
                           ? 'Upload your .pptx slides, PDF, or images. Every slide and page will be added full-page after the presentation cover.'
                           : 'Add photos or PDF files. Pages are enhanced with CamScanner Clear so text and notebook margins stay sharp and readable.'}
@@ -752,13 +752,13 @@ export function FormPage() {
                     {images.length > 0 && (
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-semibold text-[#65A30D]">
+                          <span className="text-xs font-semibold text-[#65A30D] dark:text-[#A3E635]">
                             {images.length} full page{images.length > 1 ? 's' : ''} ready
                           </span>
                           <button
                             type="button"
                             onClick={() => coverStore.clearImages()}
-                            className="text-xs text-red-600 hover:underline"
+                            className="text-xs text-red-600 dark:text-red-400 hover:underline"
                           >
                             Clear all
                           </button>

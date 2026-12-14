@@ -143,20 +143,20 @@ export function PreviewPage() {
   ];
 
   return (
-    <div className="min-h-screen pt-12 sm:pt-14 pb-24 md:pb-12 overflow-x-hidden">
+    <div className="min-h-screen pt-12 sm:pt-14 pb-24 md:pb-12 overflow-x-clip">
       <Navbar />
 
       <header className="px-3 sm:px-6 md:px-10 pt-3 sm:pt-6 pb-2">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <Link
             to="/form"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] bg-white/80 hover:bg-white px-3 py-1.5 sm:py-2 rounded-lg border border-[#A3E635]/50 transition shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] dark:text-[#A3E635] bg-white/80 dark:bg-neutral-900 hover:bg-white dark:hover:bg-neutral-800 px-3 py-1.5 sm:py-2 rounded-lg border border-[#A3E635]/50 dark:border-[#84CC16]/50 transition shrink-0"
           >
             <span aria-hidden="true">←</span> Back to Form
           </Link>
           <Link
             to="/"
-            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#65A30D] hover:text-[#166534] transition shrink-0"
+            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#65A30D] dark:text-[#84CC16] hover:text-[#166534] dark:hover:text-[#A3E635] transition shrink-0"
           >
             Home
           </Link>
@@ -165,17 +165,17 @@ export function PreviewPage() {
 
       <section className="px-3 sm:px-6 md:px-10 mt-2 sm:mt-4">
         <div className="max-w-5xl mx-auto">
-          <h1 className="font-display text-xl sm:text-3xl text-[#166534] mb-1">
+          <h1 className="font-display text-xl sm:text-3xl text-[#166534] dark:text-[#A3E635] mb-1">
             Your document
           </h1>
-          <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-5">
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-white/85 mb-3 sm:mb-5">
             Total mark: <strong>{TOTAL_MARKS[generated.type]}</strong> · Pages:{' '}
             <strong>{1 + generated.images.length + textPages.length}</strong> (1 cover +{' '}
             {generated.images.length} page{generated.images.length === 1 ? '' : 's'} +{' '}
             {textPages.length} text)
           </p>
 
-          <div className="sticky top-14 sm:top-16 z-30 bg-white/90 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 mb-4 sm:mb-5 border border-[#A3E635]/40 shadow-sm">
+          <div className="sticky top-12 sm:top-14 z-40 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-2xl p-3 mb-5 border-2 border-[#84CC16]/80 shadow-[0_12px_32px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.85)]">
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 sm:justify-start">
               {actions.map((action) => (
                 <button
@@ -197,8 +197,8 @@ export function PreviewPage() {
             </div>
 
             {generated.images.length > 0 && (
-              <div className="mt-2.5 pt-2 border-t border-[#A3E635]/30 flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#65A30D]">
+              <div className="mt-2.5 pt-2 border-t border-[#A3E635]/30 dark:border-[#84CC16]/30 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#84CC16]">
                   Scan Style:
                 </span>
                 {PREVIEW_SCAN_MODES.map((m) => {
@@ -211,8 +211,8 @@ export function PreviewPage() {
                       onClick={() => void handlePreviewScanMode(m.id)}
                       className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition border ${
                         active
-                          ? 'bg-[#166534] text-white border-[#166534]'
-                          : 'bg-white text-[#166534] border-[#A3E635] hover:bg-[#ECFCCB]'
+                          ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16]'
+                          : 'bg-white dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border-[#A3E635] dark:border-[#84CC16]/50 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
                       }`}
                     >
                       {m.label}
@@ -223,14 +223,14 @@ export function PreviewPage() {
             )}
 
             {hasExtraPages && (
-              <p className="mt-2 text-[11px] sm:text-xs text-gray-500 text-center sm:text-left">
+              <p className="mt-2 text-[11px] sm:text-xs text-gray-500 dark:text-white/75 text-center sm:text-left">
                 PNG &amp; JPG export the cover page only. Use PDF or DOCX for full document with
                 images and text.
               </p>
             )}
           </div>
 
-          <div className="overflow-hidden flex justify-center bg-[#F7FEE7] rounded-2xl p-2 sm:p-6 md:p-8 border border-[#A3E635]/40">
+          <div className="overflow-hidden flex justify-center bg-[#F7FEE7] dark:bg-neutral-950 rounded-2xl p-2 sm:p-6 md:p-8 border border-[#A3E635]/40 dark:border-[#84CC16]/40">
             <div className="a4-wrap shrink-0 flex flex-col items-center gap-6" style={{ width: 794 }}>
               <CoverPage data={generated} />
               {generated.images.map((img, index) => (
