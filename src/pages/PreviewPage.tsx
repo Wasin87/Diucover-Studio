@@ -175,19 +175,19 @@ export function PreviewPage() {
             {textPages.length} text)
           </p>
 
-          <div className="sticky top-12 sm:top-14 z-40 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-2xl p-3 mb-5 border-2 border-[#84CC16]/80 shadow-[0_12px_32px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.85)]">
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 sm:justify-start">
+          <div className="sticky top-12 sm:top-14 z-40 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-xl sm:rounded-2xl p-2.5 sm:p-3 mb-4 sm:mb-5 border-2 border-[#84CC16]/80 shadow-[0_12px_32px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.85)]">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 sm:gap-3 sm:justify-start">
               {actions.map((action) => (
                 <button
                   key={action.label}
                   onClick={() => void runExport(action.label, action.fn)}
                   disabled={busyLabel !== null || switchingScan || action.disabled}
                   title={action.disabled ? action.tip : `Download ${action.label}`}
-                  className="px-3 sm:px-5 py-2 rounded-xl sm:rounded-full text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition active:scale-95 hover:scale-[1.02] shadow-md disabled:opacity-50 disabled:cursor-not-allowed justify-center"
+                  className="px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-lg sm:rounded-full text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition active:scale-95 hover:scale-[1.02] shadow-md disabled:opacity-50 disabled:cursor-not-allowed justify-center"
                   style={{ background: action.color }}
                 >
                   {busyLabel === action.label ? (
-                    <span className="inline-block w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                    <span className="inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
                   ) : (
                     <span>{action.icon}</span>
                   )}
@@ -197,7 +197,7 @@ export function PreviewPage() {
             </div>
 
             {generated.images.length > 0 && (
-              <div className="mt-2.5 pt-2 border-t border-[#A3E635]/30 dark:border-[#84CC16]/30 flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="mt-2 pt-2 border-t border-[#A3E635]/30 dark:border-[#84CC16]/30 flex flex-wrap items-center gap-1 sm:gap-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#84CC16]">
                   Scan Style:
                 </span>
@@ -209,7 +209,7 @@ export function PreviewPage() {
                       type="button"
                       disabled={switchingScan}
                       onClick={() => void handlePreviewScanMode(m.id)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition border ${
+                      className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold transition border ${
                         active
                           ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16]'
                           : 'bg-white dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border-[#A3E635] dark:border-[#84CC16]/50 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
@@ -223,7 +223,7 @@ export function PreviewPage() {
             )}
 
             {hasExtraPages && (
-              <p className="mt-2 text-[11px] sm:text-xs text-gray-500 dark:text-white/75 text-center sm:text-left">
+              <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-gray-500 dark:text-white/75 text-center sm:text-left">
                 PNG &amp; JPG export the cover page only. Use PDF or DOCX for full document with
                 images and text.
               </p>

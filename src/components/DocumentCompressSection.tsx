@@ -190,7 +190,7 @@ export function DocumentCompressSection() {
     <section
       id="document-compress"
       aria-labelledby="document-compress-heading"
-      className="relative px-3 sm:px-6 md:px-10 mt-8 sm:mt-12"
+      className="relative px-3 sm:px-6 md:px-10 mt-6 sm:mt-12"
     >
       <div className="max-w-5xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2.5 sm:mb-4">
@@ -210,7 +210,7 @@ export function DocumentCompressSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {COMPRESSOR_TOOLS.map((tool) => {
             const Icon = tool.icon;
             const isActive = activeToolId === tool.id;
@@ -219,22 +219,22 @@ export function DocumentCompressSection() {
                 key={tool.id}
                 type="button"
                 onClick={() => handleSelectTool(tool.id)}
-                className={`card-deep rounded-2xl p-4 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
+                className={`card-deep rounded-xl sm:rounded-2xl p-2.5 sm:p-4 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
                   isActive ? 'is-active lime-glow' : ''
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5">
                   <span
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition ${
+                    className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 transition ${
                       isActive
                         ? 'bg-black/15 text-black'
                         : 'bg-white/90 dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border border-[#A3E635] dark:border-[#84CC16]/50'
                     }`}
                   >
-                    <Icon className="w-4.5 h-4.5" />
+                    <Icon className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
                   </span>
                   <span
-                    className={`text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${
+                    className={`hidden sm:inline text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${
                       isActive ? 'text-black/80' : 'text-[#3f6212] dark:text-[#84CC16]'
                     }`}
                   >
@@ -242,16 +242,17 @@ export function DocumentCompressSection() {
                   </span>
                 </div>
 
-                <div className="mt-3">
+                <div className="mt-2 sm:mt-3">
                   <h3
-                    className={`font-display text-base sm:text-lg font-bold leading-tight ${
+                    className={`font-display text-xs sm:text-lg font-bold leading-tight truncate ${
                       isActive ? 'text-black' : 'text-[#166534] dark:text-[#A3E635]'
                     }`}
                   >
-                    {tool.title}
+                    <span className="sm:hidden">{tool.shortTitle}</span>
+                    <span className="hidden sm:inline">{tool.title}</span>
                   </h3>
                   <p
-                    className={`text-xs mt-1 ${
+                    className={`hidden sm:block text-xs mt-1 ${
                       isActive ? 'text-black/80' : 'text-[#3f6212]/90 dark:text-white/85'
                     }`}
                   >
@@ -260,14 +261,14 @@ export function DocumentCompressSection() {
                 </div>
 
                 <div
-                  className={`mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-semibold ${
+                  className={`mt-2 sm:mt-3 pt-1.5 sm:pt-2.5 border-t flex items-center justify-between text-[10px] sm:text-xs font-semibold ${
                     isActive
                       ? 'border-black/15 text-black'
                       : 'border-[#65A30D]/20 dark:border-[#84CC16]/25 text-[#166534] dark:text-white'
                   }`}
                 >
-                  <span>Select compressor</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Select {tool.outputExt}</span>
+                  <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                 </div>
               </button>
             );
@@ -276,24 +277,26 @@ export function DocumentCompressSection() {
 
         <div
           ref={dropzoneRef}
-          className="mt-4 glass dark:bg-neutral-950/95 rounded-2xl p-4 sm:p-6 shadow-md border-2 border-[#84CC16]/70"
+          className="mt-3 sm:mt-4 glass dark:bg-neutral-950/95 rounded-xl sm:rounded-2xl p-3 sm:p-6 shadow-md border-2 border-[#84CC16]/70"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30">
+          <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30">
             <div className="min-w-0">
-              <h3 className="font-display text-base sm:text-lg font-bold text-[#166534] dark:text-[#A3E635] truncate">
+              <h3 className="font-display text-sm sm:text-lg font-bold text-[#166534] dark:text-[#A3E635] truncate">
                 {activeTool.title} Utility
               </h3>
-              <p className="text-xs text-slate-600 dark:text-white/80">{activeTool.subtitle}</p>
+              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/80 truncate">
+                {activeTool.subtitle}
+              </p>
             </div>
-            <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#ECFCCB] dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border border-[#A3E635] dark:border-[#84CC16]/60 whitespace-nowrap">
+            <span className="hidden sm:inline-block text-xs font-bold px-2.5 py-1 rounded-lg bg-[#ECFCCB] dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border border-[#A3E635] dark:border-[#84CC16]/60 whitespace-nowrap shrink-0">
               {activeTool.formatLabel}
             </span>
           </div>
 
           {/* Compression Level Selector */}
-          <div className="mt-3.5 flex flex-wrap items-center gap-2 p-3 rounded-xl bg-[#F7FEE7] dark:bg-neutral-900 border border-[#A3E635]/60 dark:border-[#84CC16]/40">
-            <span className="text-xs font-bold text-[#166534] dark:text-[#A3E635]">
-              Compression Mode:
+          <div className="mt-2.5 sm:mt-3.5 flex flex-wrap items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl bg-[#F7FEE7] dark:bg-neutral-900 border border-[#A3E635]/60 dark:border-[#84CC16]/40">
+            <span className="text-[11px] sm:text-xs font-bold text-[#166534] dark:text-[#A3E635] mr-0.5">
+              Mode:
             </span>
             {(['low', 'medium', 'high'] as CompressionLevel[]).map((lvl) => {
               const active = compressionLevel === lvl;
@@ -308,33 +311,35 @@ export function DocumentCompressSection() {
                       resetState();
                     }
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase transition cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold uppercase transition cursor-pointer whitespace-nowrap disabled:opacity-50 ${
                     active
                       ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black shadow-sm'
                       : 'bg-white dark:bg-black text-[#166534] dark:text-white border border-[#A3E635] dark:border-[#84CC16]/50 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
                   }`}
                 >
-                  {lvl}{' '}
-                  {lvl === 'high'
-                    ? '(Smallest Size)'
-                    : lvl === 'medium'
-                      ? '(Balanced)'
-                      : '(High Quality)'}
+                  {lvl}
+                  <span className="hidden sm:inline">
+                    {lvl === 'high'
+                      ? ' (Smallest Size)'
+                      : lvl === 'medium'
+                        ? ' (Balanced)'
+                        : ' (High Quality)'}
+                  </span>
                 </button>
               );
             })}
           </div>
 
           {/* Sticky Static Compress & Download Action Bar (Pinned under Navbar while scrolling) */}
-          <div className="sticky top-12 sm:top-14 z-30 mt-3.5 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-xl p-3 border-2 border-[#84CC16]/80 shadow-[0_12px_30px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_30px_-8px_rgba(0,0,0,0.9)]">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="sticky top-12 sm:top-14 z-30 mt-2.5 sm:mt-3.5 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-xl p-2.5 sm:p-3 border-2 border-[#84CC16]/80 shadow-[0_12px_30px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_30px_-8px_rgba(0,0,0,0.9)] overflow-hidden">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 {compressedResult ? (
                   <>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#84CC16] truncate">
-                      Compressed ({compressionLevel.toUpperCase()})
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#84CC16] truncate">
+                      {compressionLevel.toUpperCase()}
                       {compressedResult.savingsPercent > 0
-                        ? ` · Saved ${compressedResult.savingsPercent}%`
+                        ? ` · -${compressedResult.savingsPercent}%`
                         : ' · Optimized'}
                     </p>
                     <p className="text-xs sm:text-sm font-semibold text-[#166534] dark:text-white tabular-nums truncate">
@@ -350,45 +355,46 @@ export function DocumentCompressSection() {
                       {selectedFile.name}
                     </p>
                     <p className="text-[11px] text-slate-600 dark:text-white/75 tabular-nums truncate">
-                      Original: {formatBytes(selectedFile.size)}
-                      {progressText ? ` · ${progressText}` : ' · Ready to compress'}
+                      {formatBytes(selectedFile.size)}
+                      {progressText ? ` · ${progressText}` : ' · Ready'}
                     </p>
                   </>
                 ) : (
                   <>
                     <p className="text-xs sm:text-sm font-semibold text-[#166534] dark:text-white truncate">
-                      {activeTool.title} Action Bar
+                      <span className="sm:hidden">{activeTool.shortTitle} Ready</span>
+                      <span className="hidden sm:inline">{activeTool.title} Action Bar</span>
                     </p>
                     <p className="text-[11px] text-slate-600 dark:text-white/75 truncate">
-                      {activeTool.acceptHint} below to enable Compress &amp; Download
+                      {activeTool.acceptHint} below
                     </p>
                   </>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
                 {previewPages.length > 1 && (
-                  <div className="inline-flex items-center rounded-lg border border-[#A3E635]/60 dark:border-[#84CC16]/50 bg-[#F7FEE7] dark:bg-neutral-900 overflow-hidden">
+                  <div className="inline-flex items-center rounded-lg border border-[#A3E635]/60 dark:border-[#84CC16]/50 bg-[#F7FEE7] dark:bg-neutral-900 overflow-hidden shrink-0">
                     <button
                       type="button"
                       disabled={safePreviewIdx <= 0}
                       onClick={() => jumpToPreview(safePreviewIdx - 1)}
                       aria-label="Previous compressed page"
-                      className="h-9 w-8 flex items-center justify-center text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
+                      className="h-8 w-6 sm:h-9 sm:w-8 flex items-center justify-center text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
                     >
-                      <ChevronLeft className="w-4 h-4" />
+                      <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </button>
-                    <span className="px-2 text-xs font-semibold text-[#166534] dark:text-white tabular-nums whitespace-nowrap">
-                      {safePreviewIdx + 1} / {previewPages.length}
+                    <span className="px-1.5 sm:px-2 text-[11px] sm:text-xs font-semibold text-[#166534] dark:text-white tabular-nums whitespace-nowrap">
+                      {safePreviewIdx + 1}/{previewPages.length}
                     </span>
                     <button
                       type="button"
                       disabled={safePreviewIdx >= previewPages.length - 1}
                       onClick={() => jumpToPreview(safePreviewIdx + 1)}
                       aria-label="Next compressed page"
-                      className="h-9 w-8 flex items-center justify-center text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
+                      className="h-8 w-6 sm:h-9 sm:w-8 flex items-center justify-center text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 disabled:opacity-35 transition cursor-pointer"
                     >
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </button>
                   </div>
                 )}
@@ -397,14 +403,17 @@ export function DocumentCompressSection() {
                   type="button"
                   disabled={!selectedFile || processing}
                   onClick={() => void handleCompress()}
-                  className="px-4 h-9 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer border border-[#166534]/30 dark:border-[#84CC16]/60 bg-[#ECFCCB] dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] hover:bg-[#D9F99D] dark:hover:bg-neutral-800 transition disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="px-2.5 sm:px-4 h-8 sm:h-9 rounded-lg sm:rounded-xl font-semibold text-[11px] sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border border-[#166534]/30 dark:border-[#84CC16]/60 bg-[#ECFCCB] dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] hover:bg-[#D9F99D] dark:hover:bg-neutral-800 transition disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {processing ? (
                     <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#166534] dark:border-[#A3E635] border-t-transparent animate-spin" />
                   ) : (
-                    <Minimize2 className="w-3.5 h-3.5" />
+                    <Minimize2 className="w-3.5 h-3.5 shrink-0" />
                   )}
-                  <span>
+                  <span className="sm:hidden">
+                    {processing ? 'Working...' : 'Compress'}
+                  </span>
+                  <span className="hidden sm:inline">
                     {processing
                       ? 'Compressing...'
                       : `Compress (${compressionLevel.toUpperCase()})`}
@@ -415,15 +424,24 @@ export function DocumentCompressSection() {
                   type="button"
                   disabled={!compressedResult || downloading || processing}
                   onClick={() => void handleDownload()}
+                  aria-label={
+                    compressedResult
+                      ? `Download ${compressedResult.filename}`
+                      : `Download compressed ${activeTool.outputExt.replace('.', '')}`
+                  }
                   title={
                     compressedResult
                       ? `Download ${compressedResult.filename}`
                       : 'Compress a file first to download'
                   }
-                  className="btn-lime px-4 h-9 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                  className="btn-lime w-9 sm:w-auto sm:px-4 h-8 sm:h-9 rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-md"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>
+                  {downloading ? (
+                    <span className="inline-block w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4 shrink-0" />
+                  )}
+                  <span className="hidden sm:inline">
                     {downloading
                       ? 'Downloading...'
                       : `Download ${compressedResult ? compressedResult.outputExt : activeTool.outputExt.replace('.', '')}`}
@@ -440,7 +458,7 @@ export function DocumentCompressSection() {
             }}
             onDragLeave={() => setDragActive(false)}
             onDrop={handleDrop}
-            className={`mt-3.5 rounded-xl border-2 border-dashed p-5 sm:p-6 text-center transition ${
+            className={`mt-2.5 sm:mt-3.5 rounded-xl border-2 border-dashed p-3.5 sm:p-6 text-center transition ${
               dragActive
                 ? 'border-[#166534] dark:border-[#A3E635] bg-[#ECFCCB] dark:bg-neutral-900'
                 : 'border-[#84CC16] bg-[#F7FEE7]/75 dark:bg-black/80'
@@ -462,28 +480,28 @@ export function DocumentCompressSection() {
                 type="button"
                 disabled={processing}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full flex flex-col items-center justify-center gap-2.5 cursor-pointer py-2"
+                className="w-full flex flex-col items-center justify-center gap-2 cursor-pointer py-1 sm:py-2"
               >
-                <span className="w-12 h-12 rounded-2xl bg-white dark:bg-neutral-900 border border-[#A3E635] flex items-center justify-center text-[#166534] dark:text-[#A3E635] shadow-sm shrink-0">
-                  <UploadCloud className="w-6 h-6" />
+                <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white dark:bg-neutral-900 border border-[#A3E635] flex items-center justify-center text-[#166534] dark:text-[#A3E635] shadow-sm shrink-0">
+                  <UploadCloud className="w-5 h-5 sm:w-6 sm:h-6" />
                 </span>
                 <div>
-                  <p className="font-semibold text-sm sm:text-base text-[#166534] dark:text-white">
+                  <p className="font-semibold text-xs sm:text-base text-[#166534] dark:text-white">
                     Click or drop your file to compress
                   </p>
-                  <p className="text-xs text-slate-600 dark:text-white/75 mt-0.5">
-                    {activeTool.acceptHint} · Select High, Medium, or Low compression
+                  <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/75 mt-0.5">
+                    {activeTool.acceptHint} · High, Medium, or Low compression
                   </p>
                 </div>
               </button>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3 text-left min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-neutral-900 border border-[#A3E635] flex items-center justify-center text-[#166534] dark:text-[#A3E635] shrink-0 shadow-xs">
-                    <activeTool.icon className="w-5 h-5" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 sm:gap-3 text-left min-w-0 flex-1">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white dark:bg-neutral-900 border border-[#A3E635] flex items-center justify-center text-[#166534] dark:text-[#A3E635] shrink-0 shadow-xs">
+                    <activeTool.icon className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-semibold text-xs sm:text-sm text-[#166534] dark:text-white truncate max-w-[240px] sm:max-w-md">
+                    <p className="font-semibold text-xs sm:text-sm text-[#166534] dark:text-white truncate">
                       {selectedFile.name}
                     </p>
                     <p className="text-[11px] text-slate-600 dark:text-white/75 tabular-nums truncate">
@@ -493,14 +511,14 @@ export function DocumentCompressSection() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={processing}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 h-9 rounded-lg bg-white dark:bg-neutral-900 border border-[#A3E635]/70 dark:border-[#84CC16]/50 text-xs font-semibold text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 transition cursor-pointer disabled:opacity-50"
+                    className="px-2.5 sm:px-3 h-8 sm:h-9 rounded-lg bg-white dark:bg-neutral-900 border border-[#A3E635]/70 dark:border-[#84CC16]/50 text-[11px] sm:text-xs font-semibold text-[#166534] dark:text-[#A3E635] hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
-                    Change file
+                    Change
                   </button>
                   <button
                     type="button"
@@ -510,7 +528,7 @@ export function DocumentCompressSection() {
                       resetState();
                     }}
                     aria-label="Remove selected file"
-                    className="w-9 h-9 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-white hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 flex items-center justify-center transition disabled:opacity-50 cursor-pointer"
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-white hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 flex items-center justify-center transition disabled:opacity-50 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -521,7 +539,7 @@ export function DocumentCompressSection() {
 
           {/* Scrollable Compressed Multi-Page Preview Stack */}
           {compressedResult && previewPages.length > 0 && (
-            <div className="mt-4 space-y-4 pop-in">
+            <div className="mt-3 sm:mt-4 space-y-3 sm:space-y-4 pop-in">
               {previewPages.map((pageUrl, idx) => (
                 <div
                   key={`compressed-preview-${idx}`}
@@ -530,19 +548,19 @@ export function DocumentCompressSection() {
                   }}
                   className="rounded-xl border border-[#A3E635]/70 dark:border-[#84CC16]/40 bg-slate-100 dark:bg-black overflow-hidden shadow-sm"
                 >
-                  <div className="px-3.5 py-2 bg-[#F7FEE7] dark:bg-neutral-900 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#166534] dark:text-[#A3E635] tabular-nums">
-                      Compressed Page {idx + 1} of {previewPages.length}
+                  <div className="px-3 py-1.5 sm:px-3.5 sm:py-2 bg-[#F7FEE7] dark:bg-neutral-900 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#166534] dark:text-[#A3E635] tabular-nums whitespace-nowrap">
+                      Page {idx + 1} / {previewPages.length}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-600 dark:text-white/75 tabular-nums">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-white/75 tabular-nums truncate">
                       {compressedResult.filename}
                     </span>
                   </div>
-                  <div className="p-3 sm:p-4 flex items-center justify-center">
+                  <div className="p-2 sm:p-4 flex items-center justify-center">
                     <img
                       src={pageUrl}
                       alt={`Compressed preview page ${idx + 1}`}
-                      className="max-h-[480px] w-auto max-w-full object-contain rounded border border-slate-200 dark:border-neutral-800 bg-white shadow-md"
+                      className="max-h-[420px] sm:max-h-[480px] w-auto max-w-full object-contain rounded border border-slate-200 dark:border-neutral-800 bg-white shadow-md"
                     />
                   </div>
                 </div>

@@ -423,28 +423,28 @@ export function RichTextEditor({
   const charCount = plainText.length;
 
   const btnCls = (active = false) =>
-    `inline-flex items-center justify-center h-7 min-w-[28px] px-1.5 rounded-md text-xs font-semibold transition border ${
+    `inline-flex items-center justify-center h-7 min-w-[26px] sm:min-w-[28px] px-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition border ${
       active
         ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16] shadow-xs'
         : 'bg-white dark:bg-neutral-800 text-gray-700 dark:text-white border-gray-200 dark:border-neutral-700 hover:bg-[#ECFCCB] dark:hover:bg-neutral-700 hover:text-[#166534] dark:hover:text-[#A3E635] hover:border-[#A3E635] dark:hover:border-[#84CC16]'
     }`;
 
   return (
-    <div className="mb-4 rounded-2xl border border-[#A3E635] dark:border-[#84CC16]/70 bg-white dark:bg-neutral-950 shadow-sm overflow-hidden">
+    <div className="mb-3 sm:mb-4 rounded-xl sm:rounded-2xl border border-[#A3E635] dark:border-[#84CC16]/70 bg-white dark:bg-neutral-950 shadow-sm overflow-hidden">
       {/* Header label bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-gradient-to-r from-[#F7FEE7] to-[#ECFCCB]/70 dark:from-neutral-900 dark:to-neutral-900 border-b border-[#A3E635]/50 dark:border-[#84CC16]/30">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-[#F7FEE7] to-[#ECFCCB]/70 dark:from-neutral-900 dark:to-neutral-900 border-b border-[#A3E635]/50 dark:border-[#84CC16]/30">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#166534] dark:text-[#A3E635]">
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#166534] dark:text-[#A3E635]">
             Long Text — Document Editor
           </span>
         </div>
-        <span className="text-[11px] text-[#65A30D] dark:text-white/75 font-medium">
+        <span className="hidden sm:inline text-[11px] text-[#65A30D] dark:text-white/75 font-medium">
           Added cleanly as formatted A4 pages after cover
         </span>
       </div>
 
       {/* Word-style Formatting Toolbar */}
-      <div className="px-2.5 sm:px-3 py-2 bg-gray-50/90 dark:bg-neutral-900 border-b border-gray-200 dark:border-neutral-800 space-y-1.5">
+      <div className="px-2 sm:px-3 py-1.5 sm:py-2 bg-gray-50/90 dark:bg-neutral-900 border-b border-gray-200 dark:border-neutral-800 space-y-1.5">
         {/* Row 1: History, Font Family, Font Size, Basic Formatting, Colors */}
         <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
           {/* Undo / Redo */}
@@ -475,7 +475,7 @@ export function RichTextEditor({
             title="Font family (select text or change document default)"
             value={selectionFontFamily}
             onChange={(e) => handleFontFamilyChange(e.target.value)}
-            className="h-7 rounded-md border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2 text-xs font-medium text-gray-800 dark:text-white outline-none focus:border-[#65a30d] dark:focus:border-[#84CC16] max-w-[138px]"
+            className="h-7 rounded-md border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 sm:px-2 text-[11px] sm:text-xs font-medium text-gray-800 dark:text-white outline-none focus:border-[#65a30d] dark:focus:border-[#84CC16] max-w-[112px] sm:max-w-[138px]"
           >
             {FONT_FAMILIES.map((f) => (
               <option key={f.label} value={f.value}>
@@ -916,7 +916,7 @@ export function RichTextEditor({
             saveSelection();
             emitChange();
           }}
-          className="rich-doc-content min-h-[220px] max-h-[460px] overflow-y-auto px-4 py-3.5 outline-none dark:text-white focus:bg-[#F7FEE7]/25 dark:focus:bg-neutral-950 transition-colors"
+          className="rich-doc-content min-h-[160px] sm:min-h-[220px] max-h-[380px] sm:max-h-[460px] overflow-y-auto px-3 sm:px-4 py-3 outline-none dark:text-white focus:bg-[#F7FEE7]/25 dark:focus:bg-neutral-950 transition-colors"
           style={{
             fontFamily: docStyle.fontFamily,
             fontSize: `${docStyle.fontSizePt}pt`,

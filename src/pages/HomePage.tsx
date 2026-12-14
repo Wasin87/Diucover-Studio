@@ -107,19 +107,19 @@ export function HomePage() {
       />
 
       {/* Hero with Prominent Fitted DIU Crest Logo (Transparent on White & Pure Black) */}
-      <header className="relative px-3 sm:px-6 md:px-10 pt-5 sm:pt-8 pb-4 sm:pb-6">
+      <header className="relative px-3 sm:px-6 md:px-10 pt-3 sm:pt-8 pb-2.5 sm:pb-6">
         <div className="max-w-5xl mx-auto flex flex-col items-center text-center">
-          <div className="p-1 bg-transparent transition-all">
+          <div className="p-0.5 sm:p-1 bg-transparent transition-all">
             <img
               src={diuLogo}
               alt="Daffodil International University logo"
-              className="h-24 sm:h-32 md:h-36 w-auto object-contain drop-shadow-md dark:brightness-125 dark:contrast-110 dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.45)] soft-float select-none"
+              className="h-20 sm:h-32 md:h-36 w-auto object-contain drop-shadow-md dark:brightness-125 dark:contrast-110 dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.45)] soft-float select-none"
             />
           </div>
-          <p className="mt-2.5 text-[10px] sm:text-xs tracking-[0.26em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
+          <p className="mt-1.5 sm:mt-2.5 text-[10px] sm:text-xs tracking-[0.24em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
             Daffodil International University
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-[#166534] dark:text-[#A3E635] mt-1 text-balance max-w-2xl leading-tight">
+          <h1 className="font-display text-xl sm:text-3xl md:text-4xl font-bold text-[#166534] dark:text-[#A3E635] mt-0.5 sm:mt-1 text-balance max-w-2xl leading-tight">
             DIU Cover &amp; Document Studio
           </h1>
         </div>
@@ -129,10 +129,10 @@ export function HomePage() {
       <section
         id="cover-templates"
         aria-labelledby="choose-cover-heading"
-        className="relative px-3 sm:px-6 md:px-10 mt-2 sm:mt-3"
+        className="relative px-3 sm:px-6 md:px-10 mt-1 sm:mt-3"
       >
         <div className="max-w-5xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2.5 sm:mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2 sm:mb-4">
             <div>
               <p className="text-[10px] sm:text-[11px] tracking-[0.2em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
                 Cover Generator
@@ -159,7 +159,7 @@ export function HomePage() {
                   type="button"
                   onClick={() => handleSelect(option.id)}
                   style={{ animationDelay: `${idx * 45}ms` }}
-                  className={`card-deep pop-in rounded-xl p-2.5 sm:p-4 text-left active:scale-[.98] flex flex-col justify-between min-h-[104px] sm:min-h-[120px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
+                  className={`card-deep pop-in rounded-xl p-2.5 sm:p-4 text-left active:scale-[.98] flex flex-col justify-between min-h-[94px] sm:min-h-[120px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
                     isActive ? 'is-active lime-glow' : ''
                   }`}
                 >
@@ -182,9 +182,9 @@ export function HomePage() {
                     </span>
                   </div>
 
-                  <div className="mt-2">
+                  <div className="mt-1.5 sm:mt-2">
                     <h3
-                      className={`font-display text-[13px] sm:text-base font-bold leading-tight ${
+                      className={`font-display text-xs sm:text-base font-bold leading-tight ${
                         isActive ? 'text-black' : 'text-[#166534] dark:text-[#A3E635]'
                       }`}
                     >
@@ -200,7 +200,7 @@ export function HomePage() {
                   </div>
 
                   <div
-                    className={`mt-2 pt-1.5 sm:pt-2 border-t flex items-center justify-between text-[10px] sm:text-[11px] font-semibold ${
+                    className={`mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t flex items-center justify-between text-[10px] sm:text-[11px] font-semibold ${
                       isActive
                         ? 'border-black/15 text-black'
                         : 'border-[#65A30D]/20 dark:border-[#84CC16]/25 text-[#166534] dark:text-white'

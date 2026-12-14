@@ -583,6 +583,16 @@ body {
     margin-bottom: -650px;
     transform: scale(0.42);
   }
+  .float-label input,
+  .float-label textarea {
+    padding: 16px 10px 6px;
+    font-size: 14px;
+  }
+  .float-label label {
+    font-size: 13px;
+    top: 12px;
+    left: 10px;
+  }
 }
 
 @media (max-width: 400px) {

@@ -393,17 +393,17 @@ export function FormPage() {
         </div>
       </header>
 
-      <section className="px-3 sm:px-6 md:px-10 mt-2 sm:mt-4">
-        <div className="max-w-4xl mx-auto bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-xl border border-[#A3E635]/40 dark:border-[#84CC16]/45 shadow-[0_12px_45px_-12px_rgba(22,101,52,0.15)] dark:shadow-[0_12px_45px_-12px_rgba(0,0,0,0.85)] rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-9 slide-in-right">
-          <h2 className="font-display text-lg sm:text-2xl text-[#14532d] dark:text-[#A3E635] font-bold mb-1">
+      <section className="px-2.5 sm:px-6 md:px-10 mt-1.5 sm:mt-4">
+        <div className="max-w-4xl mx-auto bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-xl border border-[#A3E635]/40 dark:border-[#84CC16]/45 shadow-[0_12px_45px_-12px_rgba(22,101,52,0.15)] dark:shadow-[0_12px_45px_-12px_rgba(0,0,0,0.85)] rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 md:p-9 slide-in-right">
+          <h2 className="font-display text-base sm:text-2xl text-[#14532d] dark:text-[#A3E635] font-bold mb-0.5 sm:mb-1">
             Fill in your details
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-white/80 mb-4 sm:mb-6">
-            First student is required; additional students are optional. Total mark configured:{' '}
+          <p className="text-[11px] sm:text-sm text-slate-600 dark:text-white/80 mb-3.5 sm:mb-6">
+            First student is required; additional students are optional. Total mark:{' '}
             <strong className="text-[#166534] dark:text-[#A3E635]">{TOTAL_MARKS[selected]}</strong>
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-7">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-7">
             {variants && (
               <div>
                 <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#84CC16] font-bold mb-3">
@@ -675,7 +675,7 @@ export function FormPage() {
               </button>
 
               <div className={`accordion-body ${additionalOpen ? 'is-open' : ''}`}>
-                <div className="px-4 sm:px-5 pb-5 sm:pb-6 pt-1">
+                <div className="px-3 sm:px-5 pb-4 sm:pb-6 pt-1">
                   <RichTextEditor
                     plainText={extraText}
                     html={extraTextHtml}
@@ -686,13 +686,13 @@ export function FormPage() {
                     onStyleChange={(partial) => coverStore.setExtraTextStyle(partial)}
                   />
 
-                  <div className="rounded-2xl border-2 border-dashed border-[#A3E635] dark:border-[#84CC16]/70 bg-[#F7FEE7]/60 dark:bg-black/80 p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#A3E635]/40 dark:border-[#84CC16]/35">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#166534] dark:text-[#A3E635]">
+                  <div className="rounded-xl sm:rounded-2xl border-2 border-dashed border-[#A3E635] dark:border-[#84CC16]/70 bg-[#F7FEE7]/60 dark:bg-black/80 p-3 sm:p-5 space-y-3 sm:space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2.5 sm:pb-3 border-b border-[#A3E635]/40 dark:border-[#84CC16]/35">
+                      <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#166534] dark:text-[#A3E635]">
                         <Sparkles size={14} className="text-[#65A30D] dark:text-[#84CC16]" />
                         <span>Document Scan Style</span>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-1 sm:gap-1.5">
                         {SCAN_MODE_OPTIONS.map((opt) => {
                           const active = scanMode === opt.id;
                           return (
@@ -702,7 +702,7 @@ export function FormPage() {
                               disabled={processingFiles}
                               title={opt.hint}
                               onClick={() => void handleScanModeChange(opt.id)}
-                              className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${
+                              className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition border ${
                                 active
                                   ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16] shadow-sm'
                                   : 'bg-white dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border-[#A3E635] dark:border-[#84CC16]/50 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
@@ -798,7 +798,7 @@ export function FormPage() {
             <button
               type="submit"
               disabled={processingFiles}
-              className="btn-lime w-full py-4 rounded-2xl font-display text-lg sm:text-xl tracking-wide disabled:opacity-60"
+              className="btn-lime w-full py-3 sm:py-4 rounded-xl sm:rounded-2xl font-display text-base sm:text-xl tracking-wide disabled:opacity-60"
             >
               {processingFiles ? 'Processing Pages...' : '✨ Generate Cover Page'}
             </button>

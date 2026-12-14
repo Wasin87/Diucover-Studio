@@ -78,27 +78,27 @@ export function Navbar() {
       aria-label="Main navigation"
       className="fixed top-0 left-0 right-0 z-50 h-12 sm:h-14 bg-white/95 dark:bg-black/95 backdrop-blur-md border-b border-[#A3E635]/40 dark:border-[#84CC16]/30 shadow-[0_2px_18px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_2px_18px_-8px_rgba(132,204,22,0.25)] transition-colors"
     >
-      <div className="max-w-5xl mx-auto px-3 sm:px-6 md:px-10 h-full flex items-center justify-between gap-2 sm:gap-6">
+      <div className="max-w-5xl mx-auto px-2.5 sm:px-6 md:px-10 h-full flex items-center justify-between gap-1.5 sm:gap-5">
         {/* Zone 1: Brand Emblem & Wordmark */}
         <Link
           to="/"
           onClick={handleHomeClick}
-          className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] rounded-lg"
+          className="inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] rounded-lg"
         >
-          <span className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white dark:bg-black border border-[#A3E635]/60 shadow-xs shrink-0 overflow-hidden">
+          <span className="flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white dark:bg-black border border-[#A3E635]/60 shadow-xs shrink-0 overflow-hidden">
             <img
               src="/favicon.svg"
               alt="DIU Cover logo"
               className="w-full h-full object-contain"
             />
           </span>
-          <span className="font-display text-sm sm:text-base font-bold text-[#166534] dark:text-[#A3E635] tracking-tight">
+          <span className="font-display text-[13px] sm:text-base font-bold text-[#166534] dark:text-[#A3E635] tracking-tight">
             DIU Cover
           </span>
         </Link>
 
         {/* Zone 2: Nav Links */}
-        <div className="flex items-center gap-2.5 sm:gap-5 text-xs sm:text-sm font-medium text-slate-700 dark:text-white">
+        <div className="flex items-center gap-2 sm:gap-5 text-[11px] sm:text-sm font-medium text-slate-700 dark:text-white min-w-0">
           <Link
             to="/"
             onClick={handleHomeClick}
@@ -153,15 +153,15 @@ export function Navbar() {
         </div>
 
         {/* Zone 3: Actions + Theme Toggle */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleTheme}
             title={isDark ? 'Switch to White Mode' : 'Switch to Dark Mode'}
             aria-label={isDark ? 'Switch to White Mode' : 'Switch to Dark Mode'}
-            className="w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 border border-[#A3E635]/60 dark:border-[#84CC16]/50 text-[#166534] dark:text-[#A3E635] flex items-center justify-center transition hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 cursor-pointer"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white dark:bg-neutral-900 border border-[#A3E635]/60 dark:border-[#84CC16]/50 text-[#166534] dark:text-[#A3E635] flex items-center justify-center transition hover:bg-[#ECFCCB] dark:hover:bg-neutral-800 cursor-pointer shrink-0"
           >
-            {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            {isDark ? <Sun size={14} /> : <Moon size={14} />}
           </button>
 
           {!isInstalled && isInstallable && !dismissed && (
@@ -178,7 +178,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={handleQuickCreate}
-            className="btn-lime px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
+            className="btn-lime h-7 sm:h-8 px-2.5 sm:px-4 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
           >
             <span className="sm:hidden">Create</span>
             <span className="hidden sm:inline">Create Cover</span>
