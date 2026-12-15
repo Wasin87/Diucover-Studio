@@ -29,13 +29,16 @@ export function applyPageSeo({ title, description, path }: PageSeoOptions) {
   const configuredOrigin = (import.meta.env.VITE_PUBLIC_SITE_URL || '').replace(/\/+$/, '');
   const origin = configuredOrigin || window.location.origin;
   const pageUrl = `${origin}${path ?? window.location.pathname}`;
+  const ogImageUrl = `${origin}/og-image.png?v=2`;
 
   document.title = title;
   setMetaTag('name', 'description', description);
   setMetaTag('property', 'og:title', title);
   setMetaTag('property', 'og:description', description);
   setMetaTag('property', 'og:url', pageUrl);
+  setMetaTag('property', 'og:image', ogImageUrl);
   setMetaTag('name', 'twitter:title', title);
   setMetaTag('name', 'twitter:description', description);
+  setMetaTag('name', 'twitter:image', ogImageUrl);
   setCanonicalLink(pageUrl);
 }

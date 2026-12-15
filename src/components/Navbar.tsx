@@ -76,33 +76,33 @@ export function Navbar() {
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed top-0 left-0 right-0 z-50 h-12 sm:h-14 bg-white/95 dark:bg-black/95 backdrop-blur-md border-b border-[#A3E635]/40 dark:border-[#84CC16]/30 shadow-[0_2px_18px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_2px_18px_-8px_rgba(132,204,22,0.25)] transition-colors"
+      className="fixed top-0 left-0 right-0 z-50 h-12 sm:h-[52px] lg:h-14 bg-white/95 dark:bg-black/95 backdrop-blur-md border-b border-[#A3E635]/40 dark:border-[#84CC16]/30 shadow-[0_2px_18px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_2px_18px_-8px_rgba(132,204,22,0.25)] transition-colors"
     >
-      <div className="max-w-5xl mx-auto px-2.5 sm:px-6 md:px-10 h-full flex items-center justify-between gap-1.5 sm:gap-5">
+      <div className="max-w-6xl mx-auto px-2.5 sm:px-5 lg:px-8 h-full flex items-center justify-between gap-1.5 sm:gap-4 lg:gap-6">
         {/* Zone 1: Brand Emblem & Wordmark */}
         <Link
           to="/"
           onClick={handleHomeClick}
           className="inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] rounded-lg"
         >
-          <span className="flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white dark:bg-black border border-[#A3E635]/60 shadow-xs shrink-0 overflow-hidden">
+          <span className="flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 rounded-full bg-white dark:bg-black border border-[#A3E635]/60 shadow-xs shrink-0 overflow-hidden">
             <img
               src="/favicon.svg"
               alt="DIU Cover logo"
               className="w-full h-full object-contain"
             />
           </span>
-          <span className="font-display text-[13px] sm:text-base font-bold text-[#166534] dark:text-[#A3E635] tracking-tight">
+          <span className="font-display text-[13px] sm:text-sm lg:text-base font-bold text-[#166534] dark:text-[#A3E635] tracking-tight">
             DIU Cover
           </span>
         </Link>
 
         {/* Zone 2: Nav Links */}
-        <div className="flex items-center gap-2 sm:gap-5 text-[11px] sm:text-sm font-medium text-slate-700 dark:text-white min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3.5 md:gap-4 lg:gap-6 text-[11px] sm:text-xs lg:text-sm font-medium text-slate-700 dark:text-white min-w-0">
           <Link
             to="/"
             onClick={handleHomeClick}
-            className={`hidden sm:inline-block hover:text-[#166534] dark:hover:text-[#A3E635] transition-colors whitespace-nowrap shrink-0 ${
+            className={`hidden md:inline-block hover:text-[#166534] dark:hover:text-[#A3E635] transition-colors whitespace-nowrap shrink-0 ${
               isHome ? 'text-[#166534] dark:text-[#A3E635] font-semibold underline decoration-[#84CC16] decoration-2 underline-offset-4' : ''
             }`}
           >
@@ -113,16 +113,16 @@ export function Navbar() {
             onClick={() => scrollToSection('cover-templates')}
             className="hover:text-[#166534] dark:hover:text-[#A3E635] hover:underline decoration-[#84CC16] decoration-2 underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="sm:hidden">Covers</span>
-            <span className="hidden sm:inline">Cover Pages</span>
+            <span className="md:hidden">Covers</span>
+            <span className="hidden md:inline">Cover Pages</span>
           </button>
           <button
             type="button"
             onClick={() => scrollToSection('converters')}
             className="hover:text-[#166534] dark:hover:text-[#A3E635] hover:underline decoration-[#84CC16] decoration-2 underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="sm:hidden">Tools</span>
-            <span className="hidden sm:inline">Converters</span>
+            <span className="md:hidden">Tools</span>
+            <span className="hidden md:inline">Converters</span>
           </button>
           <button
             type="button"
@@ -134,7 +134,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={handleQuickCreate}
-            className={`hidden md:inline-block hover:text-[#166534] dark:hover:text-[#A3E635] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`hidden lg:inline-block hover:text-[#166534] dark:hover:text-[#A3E635] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isForm ? 'text-[#166534] dark:text-[#A3E635] font-semibold underline decoration-[#84CC16] decoration-2 underline-offset-4' : ''
             }`}
           >
@@ -169,7 +169,7 @@ export function Navbar() {
               type="button"
               onClick={() => void install()}
               title="Install DIU Cover App"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#166534] dark:text-[#A3E635] bg-[#ECFCCB] dark:bg-neutral-900 hover:bg-[#D9F99D] dark:hover:bg-neutral-800 border border-[#A3E635] dark:border-[#84CC16]/60 transition cursor-pointer"
+              className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#166534] dark:text-[#A3E635] bg-[#ECFCCB] dark:bg-neutral-900 hover:bg-[#D9F99D] dark:hover:bg-neutral-800 border border-[#A3E635] dark:border-[#84CC16]/60 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <Download size={13} />
               <span>Install</span>
@@ -178,7 +178,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={handleQuickCreate}
-            className="btn-lime h-7 sm:h-8 px-2.5 sm:px-4 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
+            className="btn-lime h-7 sm:h-8 px-2.5 sm:px-3.5 lg:px-4 rounded-lg text-[11px] sm:text-xs font-semibold text-white dark:text-black inline-flex items-center justify-center whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
           >
             <span className="sm:hidden">Create</span>
             <span className="hidden sm:inline">Create Cover</span>

@@ -90,7 +90,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="min-h-screen pt-12 sm:pt-14 pb-24 md:pb-10 relative overflow-x-clip">
+    <div className="min-h-screen pt-12 sm:pt-[52px] lg:pt-14 pb-20 md:pb-8 relative overflow-x-clip">
       <Navbar />
 
       <div
@@ -106,20 +106,20 @@ export function HomePage() {
         className="pointer-events-none absolute inset-0 dot-grid opacity-35 dark:opacity-20"
       />
 
-      {/* Hero with Prominent Fitted DIU Crest Logo (Transparent on White & Pure Black) */}
-      <header className="relative px-3 sm:px-6 md:px-10 pt-3 sm:pt-8 pb-2.5 sm:pb-6">
-        <div className="max-w-5xl mx-auto flex flex-col items-center text-center">
-          <div className="p-0.5 sm:p-1 bg-transparent transition-all">
+      {/* Compact Hero with Fitted DIU Crest Logo */}
+      <header className="relative px-3 sm:px-5 lg:px-8 pt-2.5 sm:pt-4 lg:pt-5 pb-2 sm:pb-3 lg:pb-4">
+        <div className="max-w-6xl mx-auto flex flex-col items-center text-center">
+          <div className="p-0.5 bg-transparent transition-all">
             <img
               src={diuLogo}
               alt="Daffodil International University logo"
-              className="h-20 sm:h-32 md:h-36 w-auto object-contain drop-shadow-md dark:brightness-125 dark:contrast-110 dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.45)] soft-float select-none"
+              className="h-16 sm:h-24 lg:h-28 w-auto object-contain drop-shadow-md dark:brightness-125 dark:contrast-110 dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.45)] soft-float select-none"
             />
           </div>
-          <p className="mt-1.5 sm:mt-2.5 text-[10px] sm:text-xs tracking-[0.24em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
+          <p className="mt-1 sm:mt-1.5 text-[9px] sm:text-[11px] tracking-[0.22em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
             Daffodil International University
           </p>
-          <h1 className="font-display text-xl sm:text-3xl md:text-4xl font-bold text-[#166534] dark:text-[#A3E635] mt-0.5 sm:mt-1 text-balance max-w-2xl leading-tight">
+          <h1 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#166534] dark:text-[#A3E635] mt-0.5 text-balance max-w-2xl leading-tight">
             DIU Cover &amp; Document Studio
           </h1>
         </div>
@@ -129,17 +129,17 @@ export function HomePage() {
       <section
         id="cover-templates"
         aria-labelledby="choose-cover-heading"
-        className="relative px-3 sm:px-6 md:px-10 mt-1 sm:mt-3"
+        className="relative px-3 sm:px-5 lg:px-8 mt-1 sm:mt-2"
       >
-        <div className="max-w-5xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2 sm:mb-4">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2 sm:mb-3">
             <div>
               <p className="text-[10px] sm:text-[11px] tracking-[0.2em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
                 Cover Generator
               </p>
               <h2
                 id="choose-cover-heading"
-                className="font-display text-base sm:text-2xl text-[#166534] dark:text-[#A3E635] leading-snug"
+                className="font-display text-base sm:text-xl lg:text-2xl text-[#166534] dark:text-[#A3E635] leading-snug"
               >
                 Choose your cover page
               </h2>
@@ -149,7 +149,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
             {COVER_OPTIONS.map((option, idx) => {
               const Icon = option.icon;
               const isActive = selected === option.id;
@@ -158,14 +158,14 @@ export function HomePage() {
                   key={option.id}
                   type="button"
                   onClick={() => handleSelect(option.id)}
-                  style={{ animationDelay: `${idx * 45}ms` }}
-                  className={`card-deep pop-in rounded-xl p-2.5 sm:p-4 text-left active:scale-[.98] flex flex-col justify-between min-h-[94px] sm:min-h-[120px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
+                  style={{ animationDelay: `${idx * 40}ms` }}
+                  className={`card-deep pop-in rounded-xl p-2.5 sm:p-3 lg:p-3.5 text-left active:scale-[.98] flex flex-col justify-between min-h-[86px] sm:min-h-[100px] lg:min-h-[108px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
                     isActive ? 'is-active lime-glow' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
                     <span
-                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
+                      className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
                         isActive
                           ? 'bg-black/15 text-black'
                           : 'bg-white/80 dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border border-[#A3E635]/60 dark:border-[#84CC16]/50'
@@ -184,14 +184,14 @@ export function HomePage() {
 
                   <div className="mt-1.5 sm:mt-2">
                     <h3
-                      className={`font-display text-xs sm:text-base font-bold leading-tight ${
+                      className={`font-display text-xs sm:text-sm lg:text-base font-bold leading-tight truncate ${
                         isActive ? 'text-black' : 'text-[#166534] dark:text-[#A3E635]'
                       }`}
                     >
                       {option.title}
                     </h3>
                     <p
-                      className={`hidden sm:block text-xs mt-1 line-clamp-1 ${
+                      className={`hidden sm:block text-[11px] lg:text-xs mt-0.5 line-clamp-1 ${
                         isActive ? 'text-black/80' : 'text-[#3f6212]/90 dark:text-white/80'
                       }`}
                     >
@@ -200,7 +200,7 @@ export function HomePage() {
                   </div>
 
                   <div
-                    className={`mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t flex items-center justify-between text-[10px] sm:text-[11px] font-semibold ${
+                    className={`mt-1.5 sm:mt-2 pt-1.5 border-t flex items-center justify-between text-[10px] sm:text-[11px] font-semibold ${
                       isActive
                         ? 'border-black/15 text-black'
                         : 'border-[#65A30D]/20 dark:border-[#84CC16]/25 text-[#166534] dark:text-white'

@@ -98,7 +98,7 @@ let state: CoverStoreState = {
   extraTextHtml: '',
   extraTextStyle: { ...DEFAULT_EXTRA_TEXT_STYLE },
   images: [],
-  scanMode: 'camscanner-clear',
+  scanMode: 'original',
   generated: null,
 };
 

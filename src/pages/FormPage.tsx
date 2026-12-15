@@ -1,6 +1,6 @@
 import { Sparkles, UserPlus, X } from 'lucide-react';
-import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import diuLogo from '../assets/diu-logo.png';
 import {
@@ -136,14 +136,14 @@ const OTHER_GROUPS: { title: string; fields: FieldDef[] }[] = [
 ];
 
 const SCAN_MODE_OPTIONS: { id: ScanMode; label: string; hint: string }[] = [
+  { id: 'original', label: 'Original', hint: 'Untouched original pages' },
   {
     id: 'camscanner-clear',
     label: 'CamScanner Clear',
     hint: 'Bright white paper, crisp text & preserved margins',
   },
-  { id: 'bw-document', label: 'B&W', hint: 'Pure black & white scan' },
+  { id: 'bw-document', label: 'Black & White', hint: 'Pure black & white scan' },
   { id: 'sepia', label: 'Sepia', hint: 'Warm classic sepia tone' },
-  { id: 'original', label: 'Original', hint: 'Untouched original pages' },
 ];
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -157,6 +157,8 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 export function FormPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const additionalSectionRef = useRef<HTMLDivElement | null>(null);
   const {
     selected,
     titleVariant,
@@ -169,9 +171,11 @@ export function FormPage() {
     scanMode,
   } = useCoverStore();
   const [crafting, setCrafting] = useState(false);
-  const [additionalOpen, setAdditionalOpen] = useState(
-    selected === 'theory-presentation',
-  );
+  const shouldOpenAdditional =
+    selected === 'theory-presentation' ||
+    Boolean((location.state as { openAdditional?: boolean } | null)?.openAdditional) ||
+    location.hash === '#additional';
+  const [additionalOpen, setAdditionalOpen] = useState(shouldOpenAdditional);
   const [processingFiles, setProcessingFiles] = useState(false);
 
   useEffect(() => {
@@ -188,6 +192,21 @@ export function FormPage() {
       navigate('/', { replace: true });
     }
   }, [selected, navigate]);
+
+  useEffect(() => {
+    const navState = location.state as { openAdditional?: boolean } | null;
+    if (navState?.openAdditional || location.hash === '#additional') {
+      setAdditionalOpen(true);
+      const timer = setTimeout(() => {
+        const el = additionalSectionRef.current;
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY - 68;
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
+      }, 140);
+      return () => clearTimeout(timer);
+    }
+  }, [location.state, location.hash]);
 
   if (!selected) return null;
 
@@ -258,13 +277,7 @@ export function FormPage() {
     );
 
     try {
-      const effectiveMode: ScanMode =
-        hasPptx && scanMode === 'camscanner-clear' && images.length === 0
-          ? 'original'
-          : scanMode;
-      if (effectiveMode !== scanMode) {
-        coverStore.setScanMode(effectiveMode);
-      }
+      const effectiveMode: ScanMode = scanMode;
 
       const created: AttachedImage[] = [];
       for (const file of validFiles) {
@@ -370,40 +383,40 @@ export function FormPage() {
   };
 
   return (
-    <div className="min-h-screen pt-12 sm:pt-14 pb-24 md:pb-12 overflow-x-hidden">
+    <div className="min-h-screen pt-12 sm:pt-[52px] lg:pt-14 pb-20 md:pb-10 overflow-x-hidden">
       <Navbar />
       {crafting && <CraftingOverlay />}
 
-      <header className="px-3 sm:px-6 md:px-10 pt-3 sm:pt-6 pb-2">
+      <header className="px-3 sm:px-5 lg:px-8 pt-2.5 sm:pt-4 pb-1.5">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] dark:text-[#A3E635] bg-white/80 dark:bg-neutral-900 hover:bg-white dark:hover:bg-neutral-800 px-3 py-1.5 sm:py-2 rounded-lg border border-[#A3E635]/50 dark:border-[#84CC16]/50 transition shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] dark:text-[#A3E635] bg-white/80 dark:bg-neutral-900 hover:bg-white dark:hover:bg-neutral-800 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#A3E635]/50 dark:border-[#84CC16]/50 transition shrink-0"
           >
             <span aria-hidden="true">←</span> Back
           </Link>
           <div className="text-right min-w-0">
-            <p className="text-[10px] sm:text-xs tracking-[0.25em] text-[#65A30D] dark:text-[#84CC16] font-semibold uppercase">
+            <p className="text-[10px] sm:text-xs tracking-[0.22em] text-[#65A30D] dark:text-[#84CC16] font-semibold uppercase">
               Step 2 of 3
             </p>
-            <h1 className="font-display text-lg sm:text-2xl md:text-3xl text-[#166534] dark:text-[#A3E635] leading-tight truncate">
+            <h1 className="font-display text-base sm:text-xl lg:text-2xl text-[#166534] dark:text-[#A3E635] leading-tight truncate">
               {COVER_TITLES[selected]}
             </h1>
           </div>
         </div>
       </header>
 
-      <section className="px-2.5 sm:px-6 md:px-10 mt-1.5 sm:mt-4">
-        <div className="max-w-4xl mx-auto bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-xl border border-[#A3E635]/40 dark:border-[#84CC16]/45 shadow-[0_12px_45px_-12px_rgba(22,101,52,0.15)] dark:shadow-[0_12px_45px_-12px_rgba(0,0,0,0.85)] rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 md:p-9 slide-in-right">
-          <h2 className="font-display text-base sm:text-2xl text-[#14532d] dark:text-[#A3E635] font-bold mb-0.5 sm:mb-1">
+      <section className="px-2.5 sm:px-5 lg:px-8 mt-1 sm:mt-2.5">
+        <div className="max-w-4xl mx-auto bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-xl border border-[#A3E635]/40 dark:border-[#84CC16]/45 shadow-[0_12px_45px_-12px_rgba(22,101,52,0.15)] dark:shadow-[0_12px_45px_-12px_rgba(0,0,0,0.85)] rounded-2xl p-3.5 sm:p-5 lg:p-6 slide-in-right">
+          <h2 className="font-display text-base sm:text-xl text-[#14532d] dark:text-[#A3E635] font-bold mb-0.5">
             Fill in your details
           </h2>
-          <p className="text-[11px] sm:text-sm text-slate-600 dark:text-white/80 mb-3.5 sm:mb-6">
+          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/80 mb-3 sm:mb-4">
             First student is required; additional students are optional. Total mark:{' '}
             <strong className="text-[#166534] dark:text-[#A3E635]">{TOTAL_MARKS[selected]}</strong>
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-7">
+          <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-5">
             {variants && (
               <div>
                 <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#84CC16] font-bold mb-3">
@@ -559,7 +572,7 @@ export function FormPage() {
                   </div>
                 ))}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
                   <div className="float-label">
                     <input
                       id="batch"
@@ -588,10 +601,10 @@ export function FormPage() {
 
             {OTHER_GROUPS.map((group) => (
               <div key={group.title}>
-                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#84CC16] font-bold mb-3">
+                <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#84CC16] font-bold mb-2.5">
                   {group.title}
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5">
                   {group.fields.map((field) => {
                     const isDate = field.type === 'date';
                     return (
@@ -643,11 +656,15 @@ export function FormPage() {
               </div>
             ))}
 
-            <div className="rounded-3xl border border-[#A3E635]/50 dark:border-[#84CC16]/50 bg-white/40 dark:bg-neutral-950/80 overflow-hidden">
+            <div
+              id="additional-content"
+              ref={additionalSectionRef}
+              className="rounded-2xl sm:rounded-3xl border border-[#A3E635]/50 dark:border-[#84CC16]/50 bg-white/40 dark:bg-neutral-950/80 overflow-hidden"
+            >
               <button
                 type="button"
                 onClick={() => setAdditionalOpen((open) => !open)}
-                className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 text-left hover:bg-white/50 dark:hover:bg-neutral-900 transition-colors"
+                className="w-full flex items-center justify-between gap-3 px-3.5 sm:px-5 py-3 sm:py-4 text-left hover:bg-white/50 dark:hover:bg-neutral-900 transition-colors cursor-pointer"
                 aria-expanded={additionalOpen}
               >
                 <h3 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#65A30D] dark:text-[#A3E635] font-bold">
@@ -719,18 +736,18 @@ export function FormPage() {
                       htmlFor="imageUpload"
                       className="flex flex-col items-center justify-center cursor-pointer text-center py-3"
                     >
-                      <span className="text-3xl mb-2">
+                      <span className="text-2xl sm:text-3xl mb-1.5 sm:mb-2">
                         {isTheoryPresentation ? '📊' : '📄'}
                       </span>
-                      <span className="font-semibold text-[#166534] dark:text-[#A3E635] text-sm sm:text-base">
+                      <span className="font-semibold text-[#166534] dark:text-[#A3E635] text-xs sm:text-base">
                         {isTheoryPresentation
                           ? 'Upload PPTX, PDF, or Images'
                           : 'Upload Images or PDF'}
                       </span>
-                      <span className="text-xs text-gray-600 dark:text-white/75 mt-1 max-w-md">
+                      <span className="text-[11px] sm:text-xs text-gray-600 dark:text-white/75 mt-1 max-w-md">
                         {isTheoryPresentation
                           ? 'Upload your .pptx slides, PDF, or images. Every slide and page will be added full-page after the presentation cover.'
-                          : 'Add photos or PDF files. Pages are enhanced with CamScanner Clear so text and notebook margins stay sharp and readable.'}
+                          : 'Add photos or PDF files. Kept Original by default, or pick CamScanner Clear, Black & White, or Sepia above.'}
                       </span>
                       <input
                         id="imageUpload"
@@ -798,7 +815,7 @@ export function FormPage() {
             <button
               type="submit"
               disabled={processingFiles}
-              className="btn-lime w-full py-3 sm:py-4 rounded-xl sm:rounded-2xl font-display text-base sm:text-xl tracking-wide disabled:opacity-60"
+              className="btn-lime w-full py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl font-display font-semibold text-sm sm:text-lg tracking-wide text-white dark:text-black disabled:opacity-60 cursor-pointer"
             >
               {processingFiles ? 'Processing Pages...' : '✨ Generate Cover Page'}
             </button>

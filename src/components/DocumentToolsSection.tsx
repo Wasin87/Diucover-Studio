@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { launchSuccessConfetti } from '../lib/confetti';
 import {
   type ConvertedDocumentResult,
   convertPdfToDocx,
@@ -225,6 +226,7 @@ export function DocumentToolsSection() {
     setDownloading(true);
     try {
       await downloadConvertedFile(convertedResult.blob, convertedResult.filename);
+      launchSuccessConfetti();
       toast.success(`Downloaded ${convertedResult.filename}`);
     } catch (err) {
       console.error(err);
@@ -257,27 +259,27 @@ export function DocumentToolsSection() {
     <section
       id="converters"
       aria-labelledby="featured-converters-heading"
-      className="relative px-3 sm:px-6 md:px-10 mt-5 sm:mt-10"
+      className="relative px-3 sm:px-5 lg:px-8 mt-4 sm:mt-6 lg:mt-7"
     >
-      <div className="max-w-5xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2.5 sm:mb-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2 sm:mb-3">
           <div>
             <p className="text-[10px] sm:text-[11px] tracking-[0.2em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
               Document Tools
             </p>
             <h2
               id="featured-converters-heading"
-              className="font-display text-base sm:text-2xl text-[#166534] dark:text-[#A3E635] leading-snug"
+              className="font-display text-base sm:text-xl lg:text-2xl text-[#166534] dark:text-[#A3E635] leading-snug"
             >
               Document Converter Tools
             </h2>
           </div>
           <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/80">
-            Click any card to open the converter and preview pages before downloading.
+            Click any card to convert &amp; preview before downloading.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 lg:gap-3">
           {CONVERTER_TOOLS.map((tool) => {
             const Icon = tool.icon;
             const isActive = isModalOpen && activeToolId === tool.id;
@@ -286,7 +288,7 @@ export function DocumentToolsSection() {
                 key={tool.id}
                 type="button"
                 onClick={() => handleOpenToolModal(tool.id)}
-                className={`card-deep rounded-xl p-2.5 sm:p-3.5 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
+                className={`card-deep rounded-xl p-2.5 sm:p-3 lg:p-3.5 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
                   isActive ? 'is-active lime-glow' : ''
                 }`}
               >
@@ -345,7 +347,7 @@ export function DocumentToolsSection() {
       {/* Converter Modal with Static Fixed Action & Download Bar */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-5 bg-black/75 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 lg:p-6 bg-black/75 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="converter-modal-title"
@@ -353,9 +355,9 @@ export function DocumentToolsSection() {
             if (e.target === e.currentTarget) handleCloseModal();
           }}
         >
-          <div className="w-full max-w-4xl max-h-[94vh] sm:max-h-[92vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-black border-2 border-[#84CC16]/80 shadow-2xl pop-in">
+          <div className="w-full max-w-4xl lg:max-w-5xl max-h-[94dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-black border-2 border-[#84CC16]/80 shadow-2xl pop-in">
             {/* Fixed Modal Header (Non-scrolling) */}
-            <div className="shrink-0 bg-white dark:bg-black px-3 sm:px-6 pt-3 pb-2 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30">
+            <div className="shrink-0 bg-white dark:bg-black px-3 sm:px-5 pt-2.5 sm:pt-3 pb-2 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                   <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-[#ECFCCB] dark:bg-neutral-900 border border-[#A3E635] dark:border-[#84CC16]/60 flex items-center justify-center text-[#166534] dark:text-[#A3E635] shrink-0">
@@ -414,7 +416,7 @@ export function DocumentToolsSection() {
             </div>
 
             {/* Static Fixed Action & Download Bar (Always visible when scrolling preview pages) */}
-            <div className="shrink-0 bg-[#F7FEE7]/95 dark:bg-neutral-950 border-b-2 border-[#84CC16]/70 px-3 sm:px-6 py-2 sm:py-2.5 shadow-[0_8px_20px_-8px_rgba(22,101,52,0.18)] dark:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.85)] overflow-hidden">
+            <div className="shrink-0 bg-[#F7FEE7]/95 dark:bg-neutral-950 border-b-2 border-[#84CC16]/70 px-3 sm:px-5 py-2 shadow-[0_8px_20px_-8px_rgba(22,101,52,0.18)] dark:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.85)] overflow-hidden">
               <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   {convertedResult ? (
@@ -494,7 +496,7 @@ export function DocumentToolsSection() {
                     className="btn-lime w-9 sm:w-auto sm:px-4 h-8 sm:h-9 rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-md"
                   >
                     {downloading ? (
-                      <span className="inline-block w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                      <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
                     ) : (
                       <Download className="w-4 h-4 shrink-0" />
                     )}
@@ -713,7 +715,7 @@ export function DocumentToolsSection() {
                             <img
                               src={imageSrc}
                               alt={`Preview of page ${page.pageNumber}`}
-                              className="max-h-[460px] sm:max-h-[540px] w-auto max-w-full object-contain rounded border border-slate-200 dark:border-neutral-800 bg-white shadow-md"
+                              className="max-h-[380px] sm:max-h-[440px] lg:max-h-[500px] w-auto max-w-full object-contain rounded border border-slate-200 dark:border-neutral-800 bg-white shadow-md"
                             />
                           )}
                         </div>

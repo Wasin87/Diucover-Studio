@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { launchSuccessConfetti } from '../lib/confetti';
 import {
   type CompressionLevel,
   type CompressedResult,
@@ -163,6 +164,7 @@ export function DocumentCompressSection() {
     setDownloading(true);
     try {
       await downloadConvertedFile(compressedResult.blob, compressedResult.filename);
+      launchSuccessConfetti();
       toast.success(`Downloaded ${compressedResult.filename}`);
     } catch (err) {
       console.error(err);
@@ -190,27 +192,27 @@ export function DocumentCompressSection() {
     <section
       id="document-compress"
       aria-labelledby="document-compress-heading"
-      className="relative px-3 sm:px-6 md:px-10 mt-6 sm:mt-12"
+      className="relative px-3 sm:px-5 lg:px-8 mt-5 sm:mt-7 lg:mt-8"
     >
-      <div className="max-w-5xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2.5 sm:mb-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 mb-2 sm:mb-3">
           <div>
             <p className="text-[10px] sm:text-[11px] tracking-[0.2em] text-[#65A30D] dark:text-[#84CC16] font-bold uppercase">
               Document Compress
             </p>
             <h2
               id="document-compress-heading"
-              className="font-display text-base sm:text-2xl text-[#166534] dark:text-[#A3E635] leading-snug"
+              className="font-display text-base sm:text-xl lg:text-2xl text-[#166534] dark:text-[#A3E635] leading-snug"
             >
               Document Size Compression Tools
             </h2>
           </div>
           <p className="text-[11px] sm:text-xs text-slate-600 dark:text-white/80">
-            Compress PDF &amp; PPTX files, preview compressed pages, and download instantly.
+            Compress PDF &amp; PPTX files, preview compressed pages, and download.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:gap-3">
           {COMPRESSOR_TOOLS.map((tool) => {
             const Icon = tool.icon;
             const isActive = activeToolId === tool.id;
@@ -219,7 +221,7 @@ export function DocumentCompressSection() {
                 key={tool.id}
                 type="button"
                 onClick={() => handleSelectTool(tool.id)}
-                className={`card-deep rounded-xl sm:rounded-2xl p-2.5 sm:p-4 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
+                className={`card-deep rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 lg:p-4 text-left active:scale-[.98] flex flex-col justify-between transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] cursor-pointer ${
                   isActive ? 'is-active lime-glow' : ''
                 }`}
               >
@@ -277,7 +279,7 @@ export function DocumentCompressSection() {
 
         <div
           ref={dropzoneRef}
-          className="mt-3 sm:mt-4 glass dark:bg-neutral-950/95 rounded-xl sm:rounded-2xl p-3 sm:p-6 shadow-md border-2 border-[#84CC16]/70"
+          className="mt-2.5 sm:mt-3.5 glass dark:bg-neutral-950/95 rounded-xl sm:rounded-2xl p-3 sm:p-4 lg:p-5 shadow-md border-2 border-[#84CC16]/70"
         >
           <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-[#A3E635]/40 dark:border-[#84CC16]/30">
             <div className="min-w-0">
@@ -331,7 +333,7 @@ export function DocumentCompressSection() {
           </div>
 
           {/* Sticky Static Compress & Download Action Bar (Pinned under Navbar while scrolling) */}
-          <div className="sticky top-12 sm:top-14 z-30 mt-2.5 sm:mt-3.5 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-xl p-2.5 sm:p-3 border-2 border-[#84CC16]/80 shadow-[0_12px_30px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_30px_-8px_rgba(0,0,0,0.9)] overflow-hidden">
+          <div className="sticky top-12 sm:top-[52px] lg:top-14 z-30 mt-2.5 sm:mt-3 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-xl p-2 sm:p-2.5 lg:p-3 border-2 border-[#84CC16]/80 shadow-[0_12px_30px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_30px_-8px_rgba(0,0,0,0.9)] overflow-hidden">
             <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 {compressedResult ? (
@@ -437,7 +439,7 @@ export function DocumentCompressSection() {
                   className="btn-lime w-9 sm:w-auto sm:px-4 h-8 sm:h-9 rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-md"
                 >
                   {downloading ? (
-                    <span className="inline-block w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                    <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
                   ) : (
                     <Download className="w-4 h-4 shrink-0" />
                   )}
@@ -556,11 +558,11 @@ export function DocumentCompressSection() {
                       {compressedResult.filename}
                     </span>
                   </div>
-                  <div className="p-2 sm:p-4 flex items-center justify-center">
+                  <div className="p-2 sm:p-3 lg:p-4 flex items-center justify-center">
                     <img
                       src={pageUrl}
                       alt={`Compressed preview page ${idx + 1}`}
-                      className="max-h-[420px] sm:max-h-[480px] w-auto max-w-full object-contain rounded border border-slate-200 dark:border-neutral-800 bg-white shadow-md"
+                      className="max-h-[380px] sm:max-h-[420px] lg:max-h-[460px] w-auto max-w-full object-contain rounded border border-slate-200 dark:border-neutral-800 bg-white shadow-md"
                     />
                   </div>
                 </div>

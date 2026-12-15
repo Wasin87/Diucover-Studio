@@ -1,3 +1,4 @@
+import { FilePlus2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -11,16 +12,17 @@ import {
 import { MobileNav } from '../components/MobileNav';
 import { Navbar } from '../components/Navbar';
 import { DEFAULT_EXTRA_TEXT_STYLE, coverStore, useCoverStore } from '../lib/coverStore';
+import { launchSuccessConfetti } from '../lib/confetti';
 import { type ScanMode, applyScanFilter } from '../lib/docScanner';
 import { exportAsDocx, exportAsImage, exportAsPdf } from '../lib/exporters';
 import { splitRichHtmlPages } from '../lib/richTextUtils';
 import { applyPageSeo } from '../lib/seo';
 
 const PREVIEW_SCAN_MODES: { id: ScanMode; label: string }[] = [
-  { id: 'camscanner-clear', label: 'CamScanner Clear' },
-  { id: 'bw-document', label: 'B&W' },
-  { id: 'sepia', label: 'Sepia' },
   { id: 'original', label: 'Original' },
+  { id: 'camscanner-clear', label: 'CamScanner Clear' },
+  { id: 'bw-document', label: 'Black & White' },
+  { id: 'sepia', label: 'Sepia' },
 ];
 
 export function PreviewPage() {
@@ -91,6 +93,7 @@ export function PreviewPage() {
     const toastId = toast.loading(`Preparing ${label}...`);
     try {
       await fn();
+      launchSuccessConfetti();
       toast.success(`${label} downloaded successfully!`, {
         id: toastId,
         description: 'Check your downloads or gallery.',
@@ -143,14 +146,14 @@ export function PreviewPage() {
   ];
 
   return (
-    <div className="min-h-screen pt-12 sm:pt-14 pb-24 md:pb-12 overflow-x-clip">
+    <div className="min-h-screen pt-12 sm:pt-[52px] lg:pt-14 pb-20 md:pb-10 overflow-x-clip">
       <Navbar />
 
-      <header className="px-3 sm:px-6 md:px-10 pt-3 sm:pt-6 pb-2">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+      <header className="px-3 sm:px-5 lg:px-8 pt-2.5 sm:pt-4 pb-1.5">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <Link
             to="/form"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] dark:text-[#A3E635] bg-white/80 dark:bg-neutral-900 hover:bg-white dark:hover:bg-neutral-800 px-3 py-1.5 sm:py-2 rounded-lg border border-[#A3E635]/50 dark:border-[#84CC16]/50 transition shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#166534] dark:text-[#A3E635] bg-white/80 dark:bg-neutral-900 hover:bg-white dark:hover:bg-neutral-800 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#A3E635]/50 dark:border-[#84CC16]/50 transition shrink-0"
           >
             <span aria-hidden="true">←</span> Back to Form
           </Link>
@@ -163,27 +166,29 @@ export function PreviewPage() {
         </div>
       </header>
 
-      <section className="px-3 sm:px-6 md:px-10 mt-2 sm:mt-4">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="font-display text-xl sm:text-3xl text-[#166534] dark:text-[#A3E635] mb-1">
-            Your document
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-600 dark:text-white/85 mb-3 sm:mb-5">
-            Total mark: <strong>{TOTAL_MARKS[generated.type]}</strong> · Pages:{' '}
-            <strong>{1 + generated.images.length + textPages.length}</strong> (1 cover +{' '}
-            {generated.images.length} page{generated.images.length === 1 ? '' : 's'} +{' '}
-            {textPages.length} text)
-          </p>
+      <section className="px-3 sm:px-5 lg:px-8 mt-1.5 sm:mt-3">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-2.5 sm:mb-4">
+            <h1 className="font-display text-lg sm:text-2xl lg:text-3xl text-[#166534] dark:text-[#A3E635]">
+              Your document
+            </h1>
+            <p className="text-[11px] sm:text-xs lg:text-sm text-gray-600 dark:text-white/85 tabular-nums">
+              Total mark: <strong>{TOTAL_MARKS[generated.type]}</strong> · Pages:{' '}
+              <strong>{1 + generated.images.length + textPages.length}</strong> (1 cover +{' '}
+              {generated.images.length} page{generated.images.length === 1 ? '' : 's'} +{' '}
+              {textPages.length} text)
+            </p>
+          </div>
 
-          <div className="sticky top-12 sm:top-14 z-40 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-xl sm:rounded-2xl p-2.5 sm:p-3 mb-4 sm:mb-5 border-2 border-[#84CC16]/80 shadow-[0_12px_32px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.85)]">
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 sm:gap-3 sm:justify-start">
+          <div className="sticky top-12 sm:top-[52px] lg:top-14 z-40 bg-white/95 dark:bg-black/95 backdrop-blur-xl rounded-xl sm:rounded-2xl p-2 sm:p-2.5 lg:p-3 mb-3.5 sm:mb-5 border-2 border-[#84CC16]/80 shadow-[0_12px_32px_-8px_rgba(22,101,52,0.22)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.85)]">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 sm:justify-start">
               {actions.map((action) => (
                 <button
                   key={action.label}
                   onClick={() => void runExport(action.label, action.fn)}
                   disabled={busyLabel !== null || switchingScan || action.disabled}
                   title={action.disabled ? action.tip : `Download ${action.label}`}
-                  className="px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-lg sm:rounded-full text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition active:scale-95 hover:scale-[1.02] shadow-md disabled:opacity-50 disabled:cursor-not-allowed justify-center"
+                  className="px-2 sm:px-3.5 lg:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-full text-white font-semibold text-[11px] sm:text-xs lg:text-sm flex items-center gap-1 sm:gap-1.5 transition active:scale-95 hover:scale-[1.02] shadow-md disabled:opacity-50 disabled:cursor-not-allowed justify-center cursor-pointer"
                   style={{ background: action.color }}
                 >
                   {busyLabel === action.label ? (
@@ -194,10 +199,24 @@ export function PreviewPage() {
                   <span className="whitespace-nowrap">Download {action.label}</span>
                 </button>
               ))}
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate('/form#additional', {
+                    state: { openAdditional: true },
+                  })
+                }
+                title="Add or merge PDF, PPTX slides, images, or extra text with this cover page"
+                className="col-span-2 sm:col-auto px-2.5 sm:px-3.5 lg:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-full font-semibold text-[11px] sm:text-xs lg:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 hover:scale-[1.02] bg-[#ECFCCB] dark:bg-neutral-900 hover:bg-[#D9F99D] dark:hover:bg-neutral-800 text-[#166534] dark:text-[#A3E635] border border-[#84CC16] shadow-sm whitespace-nowrap cursor-pointer"
+              >
+                <FilePlus2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <span>Additional</span>
+              </button>
             </div>
 
             {generated.images.length > 0 && (
-              <div className="mt-2 pt-2 border-t border-[#A3E635]/30 dark:border-[#84CC16]/30 flex flex-wrap items-center gap-1 sm:gap-2">
+              <div className="mt-2 pt-2 border-t border-[#A3E635]/30 dark:border-[#84CC16]/30 flex flex-wrap items-center gap-1 sm:gap-1.5">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#84CC16]">
                   Scan Style:
                 </span>
@@ -209,7 +228,7 @@ export function PreviewPage() {
                       type="button"
                       disabled={switchingScan}
                       onClick={() => void handlePreviewScanMode(m.id)}
-                      className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold transition border ${
+                      className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold transition border cursor-pointer ${
                         active
                           ? 'bg-[#166534] dark:bg-[#84CC16] text-white dark:text-black border-[#166534] dark:border-[#84CC16]'
                           : 'bg-white dark:bg-neutral-900 text-[#166534] dark:text-[#A3E635] border-[#A3E635] dark:border-[#84CC16]/50 hover:bg-[#ECFCCB] dark:hover:bg-neutral-800'
@@ -223,15 +242,15 @@ export function PreviewPage() {
             )}
 
             {hasExtraPages && (
-              <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-gray-500 dark:text-white/75 text-center sm:text-left">
+              <p className="mt-1.5 text-[10px] sm:text-xs text-gray-500 dark:text-white/75 text-center sm:text-left">
                 PNG &amp; JPG export the cover page only. Use PDF or DOCX for full document with
                 images and text.
               </p>
             )}
           </div>
 
-          <div className="overflow-hidden flex justify-center bg-[#F7FEE7] dark:bg-neutral-950 rounded-2xl p-2 sm:p-6 md:p-8 border border-[#A3E635]/40 dark:border-[#84CC16]/40">
-            <div className="a4-wrap shrink-0 flex flex-col items-center gap-6" style={{ width: 794 }}>
+          <div className="overflow-hidden flex justify-center bg-[#F7FEE7] dark:bg-neutral-950 rounded-2xl p-2 sm:p-4 lg:p-6 border border-[#A3E635]/40 dark:border-[#84CC16]/40">
+            <div className="a4-wrap shrink-0 flex flex-col items-center gap-5 sm:gap-6" style={{ width: 794 }}>
               <CoverPage data={generated} />
               {generated.images.map((img, index) => (
                 <ImageAttachmentPage

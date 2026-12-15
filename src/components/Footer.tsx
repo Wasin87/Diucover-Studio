@@ -24,11 +24,11 @@ function StatsBadges() {
   }, []);
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1 text-[10px] sm:text-xs font-semibold text-white">
+    <div className="mt-2.5 sm:mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
+      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/25 px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-semibold text-white tabular-nums">
         <span aria-hidden="true">👀</span> Visitors: {formatStat(visits)}
       </span>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1 text-[10px] sm:text-xs font-semibold text-white">
+      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/25 px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-semibold text-white tabular-nums">
         <span aria-hidden="true">📄</span> Covers generated: {formatStat(generates)}
       </span>
     </div>
@@ -53,7 +53,7 @@ function SocialLink({
       rel="noopener noreferrer"
       aria-label={label}
       style={{ '--brand': brand } as CSSProperties}
-      className="social-icon group relative w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/15 text-white flex items-center justify-center transition-all hover:scale-110 active:scale-95 hover:bg-white hover:text-[var(--brand)] hover:shadow-[0_8px_24px_-6px_var(--brand)]"
+      className="social-icon group relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/15 text-white flex items-center justify-center transition-all hover:scale-110 active:scale-95 hover:bg-white hover:text-[var(--brand)] hover:shadow-[0_8px_24px_-6px_var(--brand)]"
     >
       <span className="absolute inset-0 rounded-full ring-2 ring-white/0 group-hover:ring-white/40 transition" />
       {children}
@@ -63,24 +63,24 @@ function SocialLink({
 
 export function Footer() {
   return (
-    <footer className="mt-6 sm:mt-12 px-3 sm:px-6 md:px-10 pb-20 md:pb-10">
-      <div className="footer-card relative overflow-hidden max-w-5xl mx-auto rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#166534] via-[#3f6212] to-[#65A30D] dark:from-[#09090b] dark:via-[#052e16] dark:to-[#1a2e05] dark:border dark:border-[#84CC16]/40 text-white p-3.5 sm:p-6 shadow-[0_20px_60px_-20px_rgba(22,101,52,0.6)] dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]">
+    <footer className="mt-5 sm:mt-8 lg:mt-10 px-3 sm:px-5 lg:px-8 pb-20 md:pb-8">
+      <div className="footer-card relative overflow-hidden max-w-6xl mx-auto rounded-2xl bg-gradient-to-r from-[#166534] via-[#3f6212] to-[#65A30D] dark:from-[#09090b] dark:via-[#052e16] dark:to-[#1a2e05] dark:border dark:border-[#84CC16]/40 text-white p-3.5 sm:p-5 shadow-[0_20px_60px_-20px_rgba(22,101,52,0.6)] dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]">
         <span className="footer-shine" aria-hidden="true" />
         <div className="relative flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
           <div className="text-center sm:text-left">
-            <p className="font-display text-sm sm:text-lg font-semibold tracking-wide">
+            <p className="font-display text-sm sm:text-base lg:text-lg font-semibold tracking-wide">
               Developed by{' '}
               <span className="underline decoration-[#A3E635] decoration-2 underline-offset-4">
                 Md Wasin Ahmed
               </span>
             </p>
-            <p className="text-[11px] sm:text-xs text-white/80 mt-0.5 sm:mt-1">
+            <p className="text-[11px] sm:text-xs text-white/80 mt-0.5">
               © {new Date().getFullYear()} DIU Cover. All rights reserved.
             </p>
             <StatsBadges />
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <SocialLink
               href="https://www.facebook.com/wasin.ahmed.79/"
               label="Facebook profile of Md Wasin Ahmed"
